@@ -266,6 +266,25 @@ finish. "Proof" lists the tests or checks that close the task.
 | T14 | Docs, clean-clone check, submission | §11, submission | all | 4 | |
 | | **Total** | | | **65** | |
 
+**On GitHub:** [Project board](https://github.com/users/Avz-s/projects/1)
+(status, estimate and actual hours per task). Each task is an Issue with
+acceptance criteria and "blocked by" links for the dependencies above:
+[T1 #13](https://github.com/Avz-s/requests-system/issues/13) ·
+[T2 #1](https://github.com/Avz-s/requests-system/issues/1) ·
+[T3 #2](https://github.com/Avz-s/requests-system/issues/2) ·
+[T4 #3](https://github.com/Avz-s/requests-system/issues/3) ·
+[T5 #4](https://github.com/Avz-s/requests-system/issues/4) ·
+[T6 #5](https://github.com/Avz-s/requests-system/issues/5) ·
+[T7 #6](https://github.com/Avz-s/requests-system/issues/6) ·
+[T8 #7](https://github.com/Avz-s/requests-system/issues/7) ·
+[T9 #8](https://github.com/Avz-s/requests-system/issues/8) ·
+[T10 #9](https://github.com/Avz-s/requests-system/issues/9) ·
+[T11 #10](https://github.com/Avz-s/requests-system/issues/10) ·
+[T12 #11](https://github.com/Avz-s/requests-system/issues/11) ·
+[T13 #12](https://github.com/Avz-s/requests-system/issues/12) ·
+[T14 #14](https://github.com/Avz-s/requests-system/issues/14).
+Issue numbers do not match task IDs because T1 and T14 were created last.
+
 Order: T1 → T2 → T3 → T4 → T5 → T6 → T7 → T8 → T9 → T10 → T11 → T12 → T13
 → T14. T11 can start once T7's API contract is fixed. I stop after each task
 for your review (CLAUDE.md).
@@ -283,8 +302,8 @@ build (0 warnings), `dotnet format --verify-no-changes`, 5 backend tests in
 WSL (3 architecture, 2 integration on PostgreSQL 18), Angular lint / test /
 production build, lint rule blocks HttpClient outside API services, a
 clean-state `docker compose up --build --wait` with all four services
-healthy, and the smoke checks from the CI `compose` job. CI itself has not
-run yet (no GitHub repo).
+healthy, and the smoke checks from the CI `compose` job. First CI run on GitHub passed all three jobs
+(run 46678825994).
 
 Deviations from the original T2 description:
 - `setup` service moves to T4 (there are no migrations to run yet).
