@@ -1,0 +1,17 @@
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+.vs/
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+
+# Local configuration and secrets
+.env
+
+# The brief is not ours to publish (CLAUDE.md)
+docs/assignment.pdf

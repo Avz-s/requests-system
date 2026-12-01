@@ -1,0 +1,10 @@
+# AI usage
+
+Tool: Claude Code (Anthropic, model Claude Opus 5.5).
+"Manually checked" is recorded only when the author confirms it.
+
+| Date | Task | What the AI did | What the author decided or changed | Manually checked |
+|---|---|---|---|---|
+| 2026-12-01 | T1 | Read the brief and the proposal; listed ambiguities and gaps in docs/questions.md; asked the questions | Answered all 28 items (e.g. Redis in Compose, five sort fields, selectable date field) | |
+| 2026-12-01 | T1 | Drafted docs/plan.md (tasks, file tree, requirement mapping) | Approved the plan; kept three test projects | |
+| 2026-12-01 | T2 | Installed the .NET 10 SDK (Windows via winget, WSL via dotnet-install); scaffolded the solution, Angular app, Docker Compose, CI, lint and architecture rules; ran build, format, tests and a clean Compose start | Installed Node 22; chose Docker in WSL and running tests inside WSL | |
