@@ -1,0 +1,14 @@
+# Build context for src/Api/Dockerfile is the repo root; keep it small.
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/.angular/
+.git/
+.github/
+.vs/
+.vscode/
+docs/
+tests/
+src/web/
+.env

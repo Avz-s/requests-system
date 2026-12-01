@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Domain rules, DTOs and use cases. Must not reference EF Core, Api or Infrastructure. -->
+  <PropertyGroup>
+    <RootNamespace>RequestsSystem.Core</RootNamespace>
+  </PropertyGroup>
+</Project>
