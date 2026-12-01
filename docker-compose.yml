@@ -46,6 +46,7 @@ services:
       dockerfile: src/Api/Dockerfile
     environment:
       ConnectionStrings__Requests: "Host=db;Port=5432;Database=${POSTGRES_DB:-requests};Username=${POSTGRES_USER:-requests};Password=${POSTGRES_PASSWORD:-requests_local_only};GSS Encryption Mode=Disable"
+      OpenApi__Enabled: "true"
     ports:
       - "${API_PORT:-5080}:8080"
     depends_on:

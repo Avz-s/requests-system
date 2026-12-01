@@ -2,7 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using RequestsSystem.Core.Requests;
 using RequestsSystem.Infrastructure.Persistence;
+using RequestsSystem.Infrastructure.Queries;
 using RequestsSystem.Infrastructure.Seeding;
 
 namespace RequestsSystem.Infrastructure;
@@ -24,6 +26,7 @@ public static class DependencyInjection
         services.AddDbContext<RequestsDbContext>((provider, options) =>
             options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
         services.AddSingleton<RequestSeeder>();
+        services.AddScoped<IRequestReader, RequestReader>();
 
         return services;
     }

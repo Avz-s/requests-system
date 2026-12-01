@@ -64,12 +64,12 @@ public sealed class SchemaTests(TestAppFactory factory)
         await using var connection = await OpenInRolledBackTransactionAsync();
         await ExecuteAsync(connection, """
             INSERT INTO requests (title, organization_name, status, priority, created_at, updated_at)
-            SELECT t, 'o', 1, 1, now(), now()
+            SELECT t, 'schema-sort-test', 1, 1, now(), now()
             FROM unnest(ARRAY['banana', 'Zebra', 'apple', 'אבטחה', 'Apple']) AS t
             """);
 
         var titles = new List<string>();
-        await using (var command = new NpgsqlCommand("SELECT title FROM requests ORDER BY title, id", connection))
+        await using (var command = new NpgsqlCommand("SELECT title FROM requests WHERE organization_name = 'schema-sort-test' ORDER BY title, id", connection))
         await using (var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken))
         {
             while (await reader.ReadAsync(TestContext.Current.CancellationToken))

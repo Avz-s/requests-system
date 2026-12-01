@@ -1,14 +1,23 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using RequestsSystem.Api.Commands;
 using RequestsSystem.Api.Errors;
 using RequestsSystem.Api.Health;
 using RequestsSystem.Api.Logging;
+using RequestsSystem.Api.OpenApi;
+using RequestsSystem.Core.Requests;
 using RequestsSystem.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+// Enums travel as names ("InProgress"), and error keys match the camelCase query parameters.
+// MVC (controllers) and Http.Json (ProblemDetails, OpenAPI) have separate options; set both.
+builder.Services.AddControllers().AddJsonOptions(options => ConfigureJson(options.JsonSerializerOptions));
+builder.Services.ConfigureHttpJsonOptions(options => ConfigureJson(options.SerializerOptions));
 builder.Services.AddAppProblemDetails();
+builder.Services.AddAppOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddScoped<RequestQueryService>();
 builder.Services.AddAppHealthChecks();
 
 var app = builder.Build();
@@ -30,8 +39,15 @@ app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
+app.UseAppOpenApi();
 app.MapControllers();
 app.MapAppHealthChecks();
 
 await app.RunAsync();
 return 0;
+
+static void ConfigureJson(JsonSerializerOptions options)
+{
+    options.Converters.Add(new JsonStringEnumConverter());
+    options.DictionaryKeyPolicy = JsonNamingPolicy.CamelCase;
+}

@@ -485,6 +485,48 @@ Notes:
   updatedAt range); RequestListValidationTests (page size 0/101, unknown
   sort, dateFrom >= dateTo, 2-char search, bad enum → 400); 404 on details.
 
+**Status: done (2026-12-01), reviewed.** Verified: Windows
+build (0 warnings), format check, 128 backend tests in WSL, and a Compose
+run on 100,000 rows through nginx (list, filters, Hebrew search, date range,
+details, history, 404, 400) plus `/openapi/v1.json` and `/swagger` on port
+5080. Response times from that run are single cold requests, not
+measurements; T13 measures.
+
+API contract (`GET /api/requests`):
+`status` and `priority` (repeatable), `assignedTo` (exact), `unassigned=true`,
+`organizationName` (exact), `dateField=createdAt|updatedAt`, `dateFrom`
+(inclusive), `dateTo` (exclusive), `search` (3–100 chars), `sortBy=createdAt|
+updatedAt|priority|status|title`, `sortDir=asc|desc` (default createdAt
+desc), `page` (1–1,000,000), `pageSize` (1–100, default 25). Response:
+`{ items, page, pageSize, totalCount, totalPages }`. Enums are names.
+
+What was built:
+- Core: `RequestListQuery` (raw query string) → `RequestListQueryValidator`
+  → `RequestListCriteria` (validated; the only input SQL sees). Dates
+  without an offset are read as UTC; blank text means "not set"; all errors
+  are reported together under the parameter names.
+- Core: `RequestDto` (one DTO for list and details, instead of the two in
+  §5, because the fields are identical), `PagedResult<T>`,
+  `StatusHistoryEntryDto`, `IRequestReader`, `RequestQueryService`.
+- Infrastructure: `RequestQueryBuilder` (filters, escaped ILIKE search,
+  sort + id tie-breaker; T7 reuses the filters) and `RequestReader` (count,
+  then OFFSET/LIMIT page projected to DTOs; skips the page query when the
+  page is past the end; history checks existence only when empty).
+- Api: `RequestsController` (HTTP only), `OpenApi/OpenApiSetup.cs`
+  (`OpenApi:Enabled`, on in Compose), JSON enums as names and camelCase error
+  keys for both MVC and ProblemDetails output.
+- New dependencies, as approved: Microsoft.AspNetCore.OpenApi 10.0.15,
+  Swashbuckle.AspNetCore.SwaggerUI 10.3.1.
+
+Tests: the shared test database now holds 2,000 generated rows and tests
+compute expected results in memory from the same data (combined filters,
+updatedAt range, unassigned/assignee, search in English, Hebrew and
+organization names, literal wildcards, every sort field both ways, title
+order vs the database collation, paging through ties, page past the end);
+HTTP 400 for 13 invalid inputs; details, history, 404s; OpenAPI and Swagger.
+Core.Tests cover every validator rule. Tests that write data (T8+) must use
+their own rows or database.
+
 ### T7 · Aggregations and lookups
 - `GET /api/requests/aggregations` (same filters), lookups.
 - Proof: tests compare results with counts computed from the known test

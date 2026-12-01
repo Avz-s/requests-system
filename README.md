@@ -18,6 +18,8 @@ docker compose up --build
 
 - App: http://localhost:8080
 - API: http://localhost:5080 (health: `/health/live`, `/health/ready`)
+- API documentation (Swagger UI): http://localhost:5080/swagger
+  (OpenAPI document: http://localhost:5080/openapi/v1.json)
 
 On first start the one-off `setup` container applies the database
 migrations and loads 100,000 test requests (about 20 seconds); the API
