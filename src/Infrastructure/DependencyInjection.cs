@@ -3,9 +3,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using RequestsSystem.Core.Requests;
+using RequestsSystem.Core.StatusChanges;
 using RequestsSystem.Infrastructure.Persistence;
 using RequestsSystem.Infrastructure.Queries;
 using RequestsSystem.Infrastructure.Seeding;
+using RequestsSystem.Infrastructure.StatusChanges;
 
 namespace RequestsSystem.Infrastructure;
 
@@ -27,6 +29,7 @@ public static class DependencyInjection
             options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
         services.AddSingleton<RequestSeeder>();
         services.AddScoped<IRequestReader, RequestReader>();
+        services.AddScoped<IRequestStatusStore, RequestStatusStore>();
 
         return services;
     }

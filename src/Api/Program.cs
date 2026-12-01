@@ -5,7 +5,9 @@ using RequestsSystem.Api.Errors;
 using RequestsSystem.Api.Health;
 using RequestsSystem.Api.Logging;
 using RequestsSystem.Api.OpenApi;
+using RequestsSystem.Api.Users;
 using RequestsSystem.Core.Requests;
+using RequestsSystem.Core.StatusChanges;
 using RequestsSystem.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,6 +20,10 @@ builder.Services.AddAppProblemDetails();
 builder.Services.AddAppOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<RequestQueryService>();
+builder.Services.AddScoped<StatusChangeService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, HeaderCurrentUser>();
 builder.Services.AddAppHealthChecks();
 
 var app = builder.Build();

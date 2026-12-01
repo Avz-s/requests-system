@@ -403,3 +403,25 @@ Status values: Open, Answered, Superseded.
 - **Blocking:** No
 - **My answer:** Points noted. Do not update proposal.md; questions.md overrides the proposal where they differ.
 - **Status:** Answered
+
+## Found during development
+
+### Q25 · Non-ASCII user names in the X-User-Name header
+- **Section:** §3 (ChangedBy); follows Q04 and Q04a
+- **Question:** How should a Hebrew (non-ASCII) user name travel in the
+  `X-User-Name` header?
+- **Why it matters:** HTTP header values are limited to ISO-8859-1. Browsers
+  refuse to send Hebrew characters in a header (fetch throws), and the seed
+  data has Hebrew handler names. Q04a allows any text, so the format must be
+  defined before T8 and T12.
+- **Options:**
+  A. The client percent-encodes the name as UTF-8 (`encodeURIComponent`);
+     the API decodes it. ASCII names look the same; a literal `%` must be
+     encoded too (the Angular client always encodes).
+  B. Restrict user names to ASCII (changes Q04a).
+  C. Send `changedBy` in the request body instead of a header (changes Q04).
+- **Recommendation:** A. It keeps Q04 and Q04a, and it is one line on each side.
+  Invalid encoding → 400.
+- **Blocking:** Yes (T8)
+- **My answer:** Option A: the client percent-encodes the name as UTF-8; the API decodes it; invalid encoding returns 400.
+- **Status:** Answered

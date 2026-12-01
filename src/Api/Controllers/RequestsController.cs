@@ -1,13 +1,20 @@
 using Microsoft.AspNetCore.Mvc;
+using RequestsSystem.Api.Errors;
+using RequestsSystem.Api.Users;
 using RequestsSystem.Core.Requests;
+using RequestsSystem.Core.StatusChanges;
 
 namespace RequestsSystem.Api.Controllers;
 
-/// <summary>Request read endpoints. HTTP only: binding, status codes and response types.</summary>
+/// <summary>Request endpoints. HTTP only: binding, status codes and response types.</summary>
 [ApiController]
 [Route("api/requests")]
 [Produces("application/json")]
-public sealed class RequestsController(RequestQueryService queries) : ControllerBase
+public sealed partial class RequestsController(
+    RequestQueryService queries,
+    StatusChangeService statusChanges,
+    ICurrentUser currentUser,
+    ILogger<RequestsController> logger) : ControllerBase
 {
     /// <summary>Filtered, searched, sorted and paged list. All work happens in the database.</summary>
     [HttpGet]
@@ -28,4 +35,34 @@ public sealed class RequestsController(RequestQueryService queries) : Controller
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<ActionResult<IReadOnlyList<StatusHistoryEntryDto>>> History(int id, CancellationToken cancellationToken) =>
         await queries.GetHistoryAsync(id, cancellationToken) is { } history ? Ok(history) : NotFound();
+
+    /// <summary>
+    /// Change the status. Send the version you last read; if the request changed since,
+    /// the answer is 409 and nothing is written. Requires the X-User-Name header
+    /// (percent-encoded UTF-8), recorded as ChangedBy in the history.
+    /// </summary>
+    [HttpPatch("{id:int}/status")]
+    [Consumes("application/json")]
+    [ProducesResponseType<RequestDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
+    public async Task<ActionResult> ChangeStatus(
+        int id,
+        [FromHeader(Name = HeaderCurrentUser.HeaderName)] string? userName,
+        [FromBody] ChangeStatusRequest body,
+        CancellationToken cancellationToken)
+    {
+        // `userName` is declared only so OpenAPI documents the header; ICurrentUser decodes and validates it.
+        _ = userName;
+        var outcome = await statusChanges.ChangeStatusAsync(
+            new ChangeStatusCommand(id, body.NewStatus, body.ExpectedVersion, currentUser.Name),
+            cancellationToken);
+        LogOutcome(logger, id, outcome.Kind);
+        return this.ToActionResult(outcome);
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Status change for request {RequestId}: {Outcome}")]
+    private static partial void LogOutcome(ILogger logger, int requestId, StatusChangeOutcomeKind outcome);
 }

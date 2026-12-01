@@ -578,6 +578,60 @@ the aggregations show filters but not paging.
   ConcurrencyTests: two parallel updates with the same version → exactly one
   200, one 409, one new history row, version +1.
 
+**Status: done (2026-12-01), reviewed.** Verified: Windows
+build (0 warnings), format check, 171 backend tests in WSL; the 3
+concurrency tests passed 5 more runs in a row; Compose run through nginx
+(200, 409, 422, 400, Hebrew name stored in history, OpenAPI shows the PATCH
+and the header, logs carry no names).
+
+API contract: `PATCH /api/requests/{id}/status`, body `{ newStatus,
+expectedVersion }`, header `X-User-Name` (percent-encoded UTF-8, Q25).
+- 200: the updated request (new version, updatedAt equal to the stored value).
+- 400 `validation_failed`: missing/invalid header, newStatus or
+  expectedVersion (keys `X-User-Name`, `newStatus`, `expectedVersion`).
+- 404 `not_found`.
+- 409 `version_conflict` with `currentStatus`, `currentVersion`,
+  `allowedTargets`; nothing written.
+- 422 `invalid_transition` (also for the same status) with the same fields.
+
+What was built:
+- Core `StatusChanges/`: `ChangeStatusRequest` (body; nullable so missing
+  fields are errors), `ChangeStatusCommand`, `StatusChangeOutcome` +
+  `StatusChangeOutcomeKind` (also the per-item result for T9),
+  `IRequestStatusStore`, `StatusChangeService` (validate → exists → version
+  → transition → conditional write; `ApplyAsync` is what T9 reuses; times
+  trimmed to microseconds; `TimeProvider` injected).
+- Infrastructure `RequestStatusStore`: one transaction with
+  `ExecuteUpdate ... WHERE id = @id AND version = @expected` (status,
+  updated_at, version + 1), then the history insert; 0 rows → null; the
+  commit uses `CancellationToken.None` once both writes succeeded.
+- Api: `Users/ICurrentUser` + `HeaderCurrentUser` (strict percent-decoding,
+  1–100 characters, read only by write endpoints), `Errors/ProblemResults`
+  (outcome → 200/404/409/422), new error codes, PATCH action, outcome log
+  with request id only. `TimeProvider.System` registered.
+- New question Q25 (non-ASCII names in a header) asked and answered before
+  the header code was written.
+
+Found by the tests: `Uri.UnescapeDataString` keeps invalid UTF-8 such as
+`%FF%FE` as literal text, so a garbled name was accepted (409 instead of
+400). Replaced with a strict decoder.
+
+Tests:
+- Core.Tests `StatusChangeServiceTests` (fakes): each outcome, the order of
+  checks (version before transition), lost race → Conflict, validation
+  before any read.
+- `StatusUpdateTests` (each test on its own database via
+  `TestSupport/WritableApp`): success with response = stored row and one
+  history row; Hebrew name; 409; 422 ×3 with allowedTargets; 404; 400 ×10
+  with nothing written; no user name in logs; a failing history insert rolls
+  back the update; the store refuses a stale version on its own.
+- `ConcurrencyTests`: 10 races of two clients (one 200, one 409, one history
+  row, winner's status stored), 10 clients on one request (one 200, nine 409,
+  one history row), and two writers at the store level that both skip the
+  early check (one succeeds).
+- Note: the PATCH action declares the header as a parameter only so OpenAPI
+  documents it; `ICurrentUser` does the decoding and validation.
+
 ### T9 · Bulk status update
 - `POST /api/requests/bulk-status`; rules from Q03; per-item results with
   current/new version.
