@@ -297,7 +297,7 @@ for your review (CLAUDE.md).
 
 ### T2 · Skeleton, Compose, CI, checks
 
-**Status: done locally, awaiting review (2026-12-01).** Verified: Windows
+**Status: done (2026-12-01), reviewed and closed.** Verified: Windows
 build (0 warnings), `dotnet format --verify-no-changes`, 5 backend tests in
 WSL (3 architecture, 2 integration on PostgreSQL 18), Angular lint / test /
 production build, lint rule blocks HttpClient outside API services, a
@@ -335,6 +335,37 @@ Original description:
   Angular page calling /api/health; CI green; architecture tests pass.
 
 ### T3 · Errors, validation, logging
+
+**Status: done (2026-12-01), reviewed.** Verified: Windows
+build (0 warnings), format check, 9 backend tests in WSL (3 architecture,
+6 integration: 5 error-handling + 1 health).
+
+What was built:
+- `Core/Validation/ValidationException.cs`: field → messages.
+- `Api/Errors/GlobalExceptionHandler.cs`: ValidationException → 400
+  with `errors`; anything else → 500 "An unexpected error occurred." with
+  no message, type or stack trace. Logs once (the framework middleware
+  stays quiet for handled exceptions; a test checks this).
+- `Api/Errors/ProblemDetailsSetup.cs` + `ErrorCodes.cs`: every ProblemDetails
+  (handler, automatic model-binding 400, routing 404/405) gets `code` and
+  `traceId`. T8 sets specific codes (e.g. version conflict) explicitly.
+- `Api/Logging/RequestLoggingMiddleware.cs` (not in §5's tree): one line
+  per request with method, **route template**, status and duration; never
+  the raw path or query string. Framework request logs stay at Warning
+  because they print the full URL. Npgsql's error detail (row values) stays
+  off by default.
+
+Tests (`ErrorHandlingTests`): 500 shape without internals and logged once;
+400 from ValidationException with field errors; 400 from model binding with
+`code`; 404 with `code`; logs contain the route template but never a query
+value. Test-only endpoints live in the test project (`TestSupport/`). The
+integration tests now share one PostgreSQL container per run (xunit
+assembly fixture).
+
+Not covered: client-aborted requests. ASP.NET Core already ends those
+with 499 and a Debug log, so no custom code was added.
+
+Original description:
 - GlobalExceptionHandler, ValidationException → 400 with field errors;
   unknown → 500 without internals; `code` extension on every problem.
 - Logging rule: log request ids, outcomes, counts and durations; never
