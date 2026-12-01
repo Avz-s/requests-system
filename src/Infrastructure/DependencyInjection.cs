@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using RequestsSystem.Infrastructure.Persistence;
+using RequestsSystem.Infrastructure.Seeding;
 
 namespace RequestsSystem.Infrastructure;
 
@@ -22,6 +23,7 @@ public static class DependencyInjection
         services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
         services.AddDbContext<RequestsDbContext>((provider, options) =>
             options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
+        services.AddSingleton<RequestSeeder>();
 
         return services;
     }

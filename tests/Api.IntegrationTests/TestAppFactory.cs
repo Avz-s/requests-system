@@ -24,6 +24,9 @@ public sealed class TestAppFactory : WebApplicationFactory<Program>, IAsyncLifet
 
     public CapturingLoggerProvider Logs { get; } = new();
 
+    /// <summary>Connection string of the shared test database (for tests that create their own database).</summary>
+    public string ConnectionString => _database.GetConnectionString();
+
     public async ValueTask InitializeAsync()
     {
         await _database.StartAsync();

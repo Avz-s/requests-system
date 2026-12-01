@@ -74,7 +74,7 @@ from it. Tell me if any needs to become a question.
    assignees and 300 organizations; Angular uses an autocomplete for
    organizations and a select for assignees.
 8. **Seed data**: 100,000 requests over 2 years before a fixed reference date
-   (2026-01-01 UTC), uneven distributions, about 20% Hebrew titles and
+   (2026-12-01 UTC), uneven distributions, about 20% Hebrew titles and
    organization names, ~10% unassigned. History rows follow allowed
    transitions up to each request's current status. Loaded with Npgsql
    binary `COPY`, then `ANALYZE`.
@@ -417,6 +417,53 @@ Findings:
 ### T5 · Seeder
 - Per §3.8. `--if-empty` used by `setup`; `--reset` truncates both tables.
 - After COPY: flush the GIN pending lists, then ANALYZE (finding from T4).
+
+**Status: done (2026-12-01), reviewed.** Verified: Windows
+build (0 warnings), format check, 58 backend tests in WSL, and a clean
+`docker compose up --build`.
+
+Measured on this machine (WSL2, Docker 29.10):
+- `up --build` from a clean state: exit 0 after 70 s (includes builds).
+- `setup` seeded 100,000 requests and 289,234 history rows in 17.1 s.
+- Status: New 20,087 · InProgress 30,076 · Waiting 14,705 · Completed
+  35,132; unassigned 9,894; Hebrew titles 20,121.
+- Created 2024-12-01 to 2026-11-30 23:57 UTC; 1,005 requests in the last
+  7 days before the reference date.
+- Second start: seeding skipped. `seed --reset` after changing a row: 17.4 s,
+  and the md5 of all request rows was identical before and after
+  (`9929c694…`).
+- Search for a rare term on 100,000 rows uses `ix_requests_title_trgm`.
+
+What was built:
+- `Infrastructure/Seeding/`: `SeedVocabulary` (English and Hebrew word
+  lists, 40 handlers), `SeedDataGenerator` (fixed seed 20260101, reference
+  date 2026-12-01 UTC, Zipf-skewed organizations and handlers, history
+  following `StatusTransitions`, whole-second timestamps), `RequestSeeder`
+  (one transaction: optional TRUNCATE, binary COPY with explicit ids, move the
+  identity sequence; then flush every GIN pending list and ANALYZE),
+  `SeedData`, `SeedOutcome`.
+- `Api/Commands/SeedCommand.cs`: `seed [--count N] [--reset | --if-empty]`;
+  applies migrations first; invalid arguments exit with code 2.
+- Compose `setup` now runs `seed --if-empty`.
+
+Tests: generator determinism, valid history chains (order, transitions,
+version, UpdatedAt), distributions, column limits; argument parsing; seeder
+against its own database (counts, identity continues, skip when not empty,
+reset reproduces the same checksum, trigram index used right after seeding).
+The last test was checked by temporarily removing the flush: it then fails
+with a sequential scan.
+
+Notes:
+- The generator builds all rows in memory before COPY (about 100,000 +
+  290,000 small objects). This is the one-off seeding tool, not a request
+  path; the "never load all requests" rule applies to the API.
+- The data ends on the fixed date 2026-12-01 (changed from 2026-01-01 at
+  review, so "recent" date filters return data in the demo). It stays fixed,
+  not "now", so the data is identical on every run (Q06). It must not be later
+  than the real date when the system runs, or a real status change could look
+  older than the seeded history.
+- A reset while the API runs locks the tables for a few seconds. The cached
+  summary (T10) may show old totals for up to its expiry after a reset.
 - Proof: integration test seeds a small count twice with the same seed and
   gets identical rows; every history chain follows StatusTransitions and ends
   at the current status. Manual: count = 100,000 after `compose up`

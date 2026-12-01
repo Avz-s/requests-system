@@ -19,6 +19,16 @@ docker compose up --build
 - App: http://localhost:8080
 - API: http://localhost:5080 (health: `/health/live`, `/health/ready`)
 
+On first start the one-off `setup` container applies the database
+migrations and loads 100,000 test requests (about 20 seconds); the API
+starts after it finishes. Later starts keep the existing data.
+
+Reset the data to the original 100,000 requests (identical every time):
+
+```bash
+docker compose run --rm setup seed --reset
+```
+
 Optional: copy `.env.example` to `.env` to change ports or credentials.
 Stop and remove data: `docker compose down --volumes`.
 

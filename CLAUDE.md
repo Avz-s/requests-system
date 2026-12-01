@@ -101,7 +101,9 @@ If they conflict, tell me. An answer cannot silently override a requirement.
 Add the real commands here once they exist and have been run:
 - Run the system: `docker compose up --build` (run in WSL Ubuntu-22.04,
   where Docker lives); app http://localhost:8080, API http://localhost:5080
-- Seed 100,000 records: (T5)
+- Seed 100,000 records: automatic on `docker compose up` when the table is
+  empty (`setup` runs `seed --if-empty`); reset to the identical data with
+  `docker compose run --rm setup seed --reset`
 - Backend build and tests: `dotnet build RequestsSystem.slnx`;
   `dotnet format RequestsSystem.slnx --verify-no-changes`;
   `dotnet test --solution RequestsSystem.slnx` (integration tests need

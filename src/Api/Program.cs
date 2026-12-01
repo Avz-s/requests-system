@@ -13,11 +13,16 @@ builder.Services.AddAppHealthChecks();
 
 var app = builder.Build();
 
-// Startup modes (docs/plan.md §3.2): no argument serves HTTP; `migrate` runs once and exits.
+// Startup modes (docs/plan.md §3.2): no argument serves HTTP; `migrate` and `seed` run once and exit.
 if (args is [MigrateCommand.Name, ..])
 {
     await MigrateCommand.RunAsync(app.Services, CancellationToken.None);
-    return;
+    return 0;
+}
+
+if (args is [SeedCommand.Name, .. var seedOptions])
+{
+    return await SeedCommand.RunAsync(app.Services, seedOptions, CancellationToken.None);
 }
 
 // Outermost, so it records the final status even when an exception was handled.
@@ -29,3 +34,4 @@ app.MapControllers();
 app.MapAppHealthChecks();
 
 await app.RunAsync();
+return 0;
