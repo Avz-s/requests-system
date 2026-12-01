@@ -14,3 +14,4 @@ Tool: Claude Code (Anthropic, model Claude Opus 5.5).
 | 2026-12-01 | T5 | Wrote the deterministic generator, word lists, COPY-based seeder with GIN flush, seed command and tests; checked the index test fails without the flush; ran and recorded the 100,000-row seed in Compose | Asked to start T5 | |
 | 2026-12-01 | T5 | Explained the effect of moving the reference date; changed it to 2026-12-01 and re-ran tests and the Compose seed check | Asked for the change | |
 | 2026-12-01 | T6 | Wrote the list/details/history API (validator, criteria, query builder, reader, controller), OpenAPI and Swagger UI, unit and integration tests against a known dataset; checked it in Compose on 100,000 rows | Asked to start T6; asked for Swagger in T6 | |
+| 2026-12-01 | T7 | Wrote the aggregations and lookup endpoints, split filter and list queries, tests against the known dataset; found and fixed camelCased enum keys in the summary during the Compose check | Asked to start T7 | |

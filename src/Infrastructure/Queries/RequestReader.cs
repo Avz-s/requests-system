@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using RequestsSystem.Core.Aggregations;
+using RequestsSystem.Core.Domain;
 using RequestsSystem.Core.Requests;
 using RequestsSystem.Infrastructure.Persistence;
 
@@ -53,4 +55,50 @@ internal sealed class RequestReader(RequestsDbContext db) : IRequestReader
 
         return entries;
     }
+
+    /// <summary>Three GROUP BY queries over the same filters as the list; only the counts leave the database.</summary>
+    public async Task<RequestSummaryDto> GetSummaryAsync(RequestListCriteria criteria, int topAssignees, CancellationToken cancellationToken)
+    {
+        var filtered = RequestQueryBuilder.ApplyFilters(db.Requests.AsNoTracking(), criteria);
+        var open = filtered.Where(r => r.Status != RequestStatus.Completed);
+
+        var byStatus = await filtered
+            .GroupBy(r => r.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Status, x => x.Count, cancellationToken);
+
+        var openByPriority = await open
+            .GroupBy(r => r.Priority)
+            .Select(g => new { Priority = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Priority, x => x.Count, cancellationToken);
+
+        var top = await open
+            .Where(r => r.AssignedTo != null)
+            .GroupBy(r => r.AssignedTo!)
+            .Select(g => new { AssignedTo = g.Key, Count = g.Count() })
+            .OrderByDescending(x => x.Count).ThenBy(x => x.AssignedTo)
+            .Take(topAssignees)
+            .ToListAsync(cancellationToken);
+
+        return new RequestSummaryDto(
+            byStatus.Values.Sum(),
+            Enum.GetValues<RequestStatus>().Select(s => new StatusCountDto(s, byStatus.GetValueOrDefault(s))).ToList(),
+            Enum.GetValues<RequestPriority>().Select(p => new PriorityCountDto(p, openByPriority.GetValueOrDefault(p))).ToList(),
+            top.Select(x => new AssigneeCountDto(x.AssignedTo, x.Count)).ToList());
+    }
+
+    public async Task<IReadOnlyList<string>> GetAssigneesAsync(CancellationToken cancellationToken) =>
+        await db.Requests.AsNoTracking()
+            .Where(r => r.AssignedTo != null)
+            .Select(r => r.AssignedTo!)
+            .Distinct()
+            .OrderBy(name => name)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<string>> GetOrganizationsAsync(CancellationToken cancellationToken) =>
+        await db.Requests.AsNoTracking()
+            .Select(r => r.OrganizationName)
+            .Distinct()
+            .OrderBy(name => name)
+            .ToListAsync(cancellationToken);
 }

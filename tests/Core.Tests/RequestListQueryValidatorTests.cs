@@ -97,6 +97,18 @@ public sealed class RequestListQueryValidatorTests
     }
 
     [Fact]
+    public void ValidateFilters_applies_the_same_filter_rules_and_keeps_list_defaults()
+    {
+        var error = Assert.Throws<ValidationException>(() =>
+            RequestListQueryValidator.ValidateFilters(new RequestFilterQuery { Search = "ab", Status = [(RequestStatus)9] }));
+        var criteria = RequestListQueryValidator.ValidateFilters(new RequestFilterQuery { Priority = [RequestPriority.High] });
+
+        Assert.Equal(["search", "status"], error.Errors.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal([RequestPriority.High], criteria.Priorities);
+        Assert.Equal(1, criteria.Page);
+    }
+
+    [Fact]
     public void All_errors_are_reported_together()
     {
         var error = Assert.Throws<ValidationException>(() =>

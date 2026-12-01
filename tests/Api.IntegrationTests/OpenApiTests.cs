@@ -20,6 +20,16 @@ public sealed class OpenApiTests(TestAppFactory factory)
         Assert.Contains("/api/requests", paths);
         Assert.Contains("/api/requests/{id}", paths);
         Assert.Contains("/api/requests/{id}/history", paths);
+        Assert.Contains("/api/requests/aggregations", paths);
+        Assert.Contains("/api/lookups/assignees", paths);
+        Assert.Contains("/api/lookups/organizations", paths);
+
+        // The aggregations take filters only; sorting and paging belong to the list.
+        var aggregationParameters = json.RootElement.GetProperty("paths").GetProperty("/api/requests/aggregations")
+            .GetProperty("get").GetProperty("parameters").EnumerateArray()
+            .Select(p => p.GetProperty("name").GetString()).ToList();
+        Assert.Contains("search", aggregationParameters, StringComparer.OrdinalIgnoreCase);
+        Assert.DoesNotContain("pageSize", aggregationParameters, StringComparer.OrdinalIgnoreCase);
         Assert.Contains("\"InProgress\"", body, StringComparison.Ordinal);
     }
 

@@ -532,6 +532,43 @@ their own rows or database.
 - Proof: tests compare results with counts computed from the known test
   dataset, filtered and unfiltered.
 
+**Status: done (2026-12-01), reviewed.** Verified: Windows
+build (0 warnings), format check, 136 backend tests in WSL, and a Compose
+run on 100,000 rows: the unfiltered summary equals the T5 counts (New
+20,087 · InProgress 30,076 · Waiting 14,705 · Completed 35,132); filters,
+Hebrew search and 400 work; 40 handlers, 300 organizations.
+
+API contract:
+- `GET /api/requests/aggregations` takes the list's filters and search (no
+  sorting or paging) and returns `{ total, byStatus: [{status, count}],
+  openByPriority: [{priority, count}], topAssigneesByOpen: [{assignedTo,
+  openCount}] }`. Every status (workflow order) and priority (Low → High)
+  is listed, with 0 when empty. Open = not Completed. Top 10, ties by name.
+- `GET /api/lookups/assignees` and `/api/lookups/organizations`: distinct
+  values, sorted, for the filter dropdowns.
+
+What was built:
+- Core: `RequestFilterQuery` (filters + search) split out of
+  `RequestListQuery` (which adds sort and paging), so Swagger shows only
+  filters on the aggregations; the validator has `Validate` and
+  `ValidateFilters` sharing one set of filter rules. `Aggregations/`:
+  `RequestSummaryDto`, `StatusCountDto`, `PriorityCountDto`,
+  `AssigneeCountDto`.
+- Infrastructure: `RequestReader.GetSummaryAsync` (three GROUP BY queries
+  over the same `RequestQueryBuilder.ApplyFilters` as the list), lookups
+  with SELECT DISTINCT.
+- Api: `AggregationsController`, `LookupsController`.
+
+Found during the Compose check: the first version returned dictionaries,
+and the camelCase key policy (added in T6 for error keys) turned
+`InProgress` into `inProgress`, unlike every other enum in the API. Changed
+to lists of `{status, count}`; a test now checks the raw JSON.
+
+Tests: unfiltered and filtered summaries against in-memory counts (top 10
+compared by counts so ties cannot make it flaky), zero results, 400, JSON
+shape and order; lookups as distinct sets; OpenAPI lists the new paths and
+the aggregations show filters but not paging.
+
 ### T8 · Single status update, concurrency, audit
 - `PATCH /api/requests/{id}/status` `{ newStatus, expectedVersion }`,
   algorithm §3.6, `ICurrentUser`.

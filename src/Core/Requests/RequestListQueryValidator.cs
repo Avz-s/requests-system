@@ -4,8 +4,9 @@ using RequestsSystem.Core.Validation;
 namespace RequestsSystem.Core.Requests;
 
 /// <summary>
-/// All list parameter rules in one place (Q11–Q14). Invalid input is rejected with 400,
-/// never clamped. Error keys are the query parameter names; messages never echo values.
+/// All list and filter parameter rules in one place (Q11–Q14). Invalid input is rejected
+/// with 400, never clamped. Error keys are the query parameter names; messages never echo
+/// values. The list and the aggregations share the filter rules.
 /// </summary>
 public static class RequestListQueryValidator
 {
@@ -17,10 +18,55 @@ public static class RequestListQueryValidator
     public const int AssignedToMaxLength = 100;
     public const int OrganizationNameMaxLength = 200;
 
+    /// <summary>Filters, sorting and paging (GET /api/requests).</summary>
     public static RequestListCriteria Validate(RequestListQuery query)
     {
         ArgumentNullException.ThrowIfNull(query);
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        var criteria = BuildFilters(query, errors);
+
+        if (query.SortBy is { } sortBy && !Enum.IsDefined(sortBy))
+        {
+            errors["sortBy"] = ["Must be createdAt, updatedAt, priority, status or title."];
+        }
+
+        if (query.SortDir is { } sortDir && !Enum.IsDefined(sortDir))
+        {
+            errors["sortDir"] = ["Must be asc or desc."];
+        }
+
+        if (query.Page is < 1 or > MaxPage)
+        {
+            errors["page"] = [$"Must be between 1 and {MaxPage}."];
+        }
+
+        if (query.PageSize is < 1 or > MaxPageSize)
+        {
+            errors["pageSize"] = [$"Must be between 1 and {MaxPageSize}."];
+        }
+
+        ThrowIfAny(errors);
+        return criteria with
+        {
+            SortBy = query.SortBy ?? RequestSortField.CreatedAt,
+            SortDir = query.SortDir ?? SortDirection.Desc,
+            Page = query.Page ?? 1,
+            PageSize = query.PageSize ?? DefaultPageSize,
+        };
+    }
+
+    /// <summary>Filters only (GET /api/requests/aggregations); sorting and paging keep their defaults.</summary>
+    public static RequestListCriteria ValidateFilters(RequestFilterQuery query)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        var criteria = BuildFilters(query, errors);
+        ThrowIfAny(errors);
+        return criteria;
+    }
+
+    private static RequestListCriteria BuildFilters(RequestFilterQuery query, Dictionary<string, string[]> errors)
+    {
         void Fail(string field, string message) => errors[field] = [message];
 
         var statuses = query.Status ?? [];
@@ -71,31 +117,6 @@ public static class RequestListQueryValidator
             Fail("search", $"Must be {SearchMinLength} to {SearchMaxLength} characters.");
         }
 
-        if (query.SortBy is { } sortBy && !Enum.IsDefined(sortBy))
-        {
-            Fail("sortBy", "Must be createdAt, updatedAt, priority, status or title.");
-        }
-
-        if (query.SortDir is { } sortDir && !Enum.IsDefined(sortDir))
-        {
-            Fail("sortDir", "Must be asc or desc.");
-        }
-
-        if (query.Page is < 1 or > MaxPage)
-        {
-            Fail("page", $"Must be between 1 and {MaxPage}.");
-        }
-
-        if (query.PageSize is < 1 or > MaxPageSize)
-        {
-            Fail("pageSize", $"Must be between 1 and {MaxPageSize}.");
-        }
-
-        if (errors.Count > 0)
-        {
-            throw new ValidationException(errors);
-        }
-
         return new RequestListCriteria
         {
             Statuses = statuses.Distinct().ToArray(),
@@ -107,11 +128,15 @@ public static class RequestListQueryValidator
             DateFrom = dateFrom,
             DateTo = dateTo,
             Search = search,
-            SortBy = query.SortBy ?? RequestSortField.CreatedAt,
-            SortDir = query.SortDir ?? SortDirection.Desc,
-            Page = query.Page ?? 1,
-            PageSize = query.PageSize ?? DefaultPageSize,
         };
+    }
+
+    private static void ThrowIfAny(Dictionary<string, string[]> errors)
+    {
+        if (errors.Count > 0)
+        {
+            throw new ValidationException(errors);
+        }
     }
 
     /// <summary>Trimmed value, or null when missing or blank (a cleared search box sends "").</summary>
