@@ -106,5 +106,8 @@ Add the real commands here once they exist and have been run:
   `dotnet format RequestsSystem.slnx --verify-no-changes`;
   `dotnet test --solution RequestsSystem.slnx` (integration tests need
   Docker, so run tests in WSL with the SDK in `~/.dotnet`)
+- New EF migration: `dotnet tool restore`, then `dotnet ef migrations add
+  <Name> --project src/Infrastructure --output-dir Persistence/Migrations`
+  (Compose `setup` applies migrations automatically)
 - Angular build, lint and tests (in `src/web`): `npx ng lint`;
   `npx ng test --watch=false`; `npx ng build`

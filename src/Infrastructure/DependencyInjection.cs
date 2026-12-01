@@ -1,6 +1,8 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using RequestsSystem.Infrastructure.Persistence;
 
 namespace RequestsSystem.Infrastructure;
 
@@ -16,8 +18,10 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString(ConnectionStringName)
             ?? throw new InvalidOperationException($"Connection string '{ConnectionStringName}' is not configured.");
 
-        // One pooled data source per process; the DbContext (T4) will reuse it.
+        // One pooled data source per process, shared by EF Core and raw Npgsql work (health check, COPY seeding).
         services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
+        services.AddDbContext<RequestsDbContext>((provider, options) =>
+            options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
 
         return services;
     }

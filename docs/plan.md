@@ -382,8 +382,41 @@ Original description:
 - `setup` runs migrations automatically.
 - Proof: migration applies on an empty DB in Compose and in tests.
 
+**Status: done (2026-12-01), reviewed.** Verified: Windows
+build (0 warnings), format check, 36 backend tests in WSL (19 Core unit,
+3 architecture, 14 integration), clean-state `docker compose up --build
+--wait`: `setup` exits 0 after applying the migration, then api/web become
+healthy; a second `setup` run applies nothing.
+
+What was built:
+- Core: `RequestStatus` (workflow order 1–4), `RequestPriority` (1–3), and
+  `StatusTransitions` with unit tests for all 16 pairs. **Moved here from
+  T8** because the T5 seeder needs the rules to build valid history.
+- Infrastructure: entities, configurations, `RequestsDbContext`, migration
+  `InitialSchema`, `DesignTimeDbContextFactory` (migrations need no running
+  API). Lengths: title and organization 200, assignee/changed_by 100. Check
+  constraints on status, priority, version; history FK is Restrict.
+- Api: `migrate` mode (`Commands/MigrateCommand.cs`); Compose `setup`
+  service; API `depends_on: setup: service_completed_successfully`.
+- `Microsoft.EntityFrameworkCore.Design` sits in Infrastructure (where the
+  migrations are), not Api. `dotnet-ef` 10.0.15 is a local tool
+  (`dotnet-tools.json`; `dotnet tool restore`).
+- Compose connection strings set `GSS Encryption Mode=Disable`: Npgsql
+  otherwise tries Kerberos and the Alpine image logs a missing-library error.
+
+Findings:
+- The trigram indexes work with the ICU title collation, for Hebrew and for
+  case-insensitive Latin (SchemaTests prove the planner uses them).
+- **Rows inserted after a GIN index is built wait in its pending list, and
+  the planner then prefers a full scan; ANALYZE does not flush it.** The T5
+  seeder must flush it (`gin_clean_pending_list` or VACUUM) after loading.
+- On a brand-new database EF logs one failed SELECT on
+  `__EFMigrationsHistory` before creating it. Expected; documented in
+  MigrateCommand.
+
 ### T5 · Seeder
 - Per §3.8. `--if-empty` used by `setup`; `--reset` truncates both tables.
+- After COPY: flush the GIN pending lists, then ANALYZE (finding from T4).
 - Proof: integration test seeds a small count twice with the same seed and
   gets identical rows; every history chain follows StatusTransitions and ends
   at the current status. Manual: count = 100,000 after `compose up`

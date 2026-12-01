@@ -25,15 +25,30 @@ services:
       timeout: 3s
       retries: 20
 
+  # One-shot: applies migrations, then exits. Same image as `api`, different command.
+  setup:
+    build:
+      context: .
+      dockerfile: src/Api/Dockerfile
+    command: ["migrate"]
+    environment:
+      ConnectionStrings__Requests: "Host=db;Port=5432;Database=${POSTGRES_DB:-requests};Username=${POSTGRES_USER:-requests};Password=${POSTGRES_PASSWORD:-requests_local_only};GSS Encryption Mode=Disable"
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
   api:
     build:
       context: .
       dockerfile: src/Api/Dockerfile
     environment:
-      ConnectionStrings__Requests: "Host=db;Port=5432;Database=${POSTGRES_DB:-requests};Username=${POSTGRES_USER:-requests};Password=${POSTGRES_PASSWORD:-requests_local_only}"
+      ConnectionStrings__Requests: "Host=db;Port=5432;Database=${POSTGRES_DB:-requests};Username=${POSTGRES_USER:-requests};Password=${POSTGRES_PASSWORD:-requests_local_only};GSS Encryption Mode=Disable"
     ports:
       - "${API_PORT:-5080}:8080"
     depends_on:
+      setup:
+        condition: service_completed_successfully
       db:
         condition: service_healthy
       redis:
