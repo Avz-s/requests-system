@@ -425,3 +425,35 @@ Status values: Open, Answered, Superseded.
 - **Blocking:** Yes (T8)
 - **My answer:** Option A: the client percent-encodes the name as UTF-8; the API decodes it; invalid encoding returns 400.
 - **Status:** Answered
+
+### Q26 · Redis outage: removal fails, and each call waits 5 s
+- **Section:** §7; follows Q17a ("if Redis is down, log a warning and read
+  from the database")
+- **Question:** HybridCache does not fully tolerate a Redis outage. What
+  should we add?
+- **Why it matters:** Found by the T10 outage test (Redis stopped mid-test):
+  1. Reading the summary: HybridCache logs an error and loads it from the
+     database. Correct, but only after the Redis client's 5 s timeout.
+  2. Storing it: logged, no effect on the response (same 5 s cost).
+  3. Removing it after a committed status change: `RemoveAsync` throws, so
+     the client gets 500 although the change was saved; a retry then gets
+     409. This breaks Q17a.
+  The plan says to stop and ask before adding a wrapper.
+- **Options:**
+  A. In `SummaryCache.RemoveAsync`, catch Redis errors, log a warning and
+     carry on (the change is already committed). Also lower the Redis client
+     timeouts in the connection string (connect and command 1 s), so an
+     outage costs about 1 s per call instead of 5 s. Staleness: if Redis
+     comes back still holding an old entry, it can be served until its 60 s
+     expiry. Documented.
+  B. A, plus a short circuit breaker: after a Redis failure, skip Redis
+     for 30 s and go straight to the database. No waiting during an outage,
+     but more code and state to explain.
+  C. Leave it: a status change returns 500 while Redis is down.
+- **Recommendation:** A. Small, keeps every committed change a 200, and the
+  remaining cost (about 1 s per summary read during an outage) is bounded
+  and documented. B is better under a long outage but adds a component the
+  brief does not ask for.
+- **Blocking:** Yes (T10)
+- **My answer:** Option A: catch Redis errors on removal and log a warning (the change still returns 200); lower the Redis connect and command timeouts to 1 s; document the possible stale entry (up to 60 s) after Redis recovers.
+- **Status:** Answered

@@ -33,4 +33,9 @@ public sealed record RequestListCriteria
     public int Page { get; init; } = 1;
 
     public int PageSize { get; init; } = RequestListQueryValidator.DefaultPageSize;
+
+    /// <summary>True when no filter or search narrows the rows (sorting and paging do not count).</summary>
+    public bool HasNoFilters =>
+        Statuses.Count == 0 && Priorities.Count == 0 && AssignedTo is null && !OnlyUnassigned &&
+        OrganizationName is null && DateFrom is null && DateTo is null && Search is null;
 }

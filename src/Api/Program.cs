@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using RequestsSystem.Api.Caching;
 using RequestsSystem.Api.Commands;
 using RequestsSystem.Api.Errors;
 using RequestsSystem.Api.Health;
@@ -19,6 +20,7 @@ builder.Services.ConfigureHttpJsonOptions(options => ConfigureJson(options.Seria
 builder.Services.AddAppProblemDetails();
 builder.Services.AddAppOpenApi();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddAppCaching(builder.Configuration);
 builder.Services.AddScoped<RequestQueryService>();
 builder.Services.AddScoped<StatusChangeService>();
 builder.Services.AddSingleton(TimeProvider.System);

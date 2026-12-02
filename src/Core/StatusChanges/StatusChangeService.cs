@@ -1,3 +1,4 @@
+using RequestsSystem.Core.Caching;
 using RequestsSystem.Core.Domain;
 using RequestsSystem.Core.Requests;
 using RequestsSystem.Core.Validation;
@@ -9,7 +10,7 @@ namespace RequestsSystem.Core.StatusChanges;
 /// Order of checks: exists (404) → version matches (409) → transition allowed (422,
 /// including "same status") → conditional update in the database (409 if it lost a race).
 /// </summary>
-public sealed class StatusChangeService(IRequestReader reader, IRequestStatusStore store, TimeProvider time)
+public sealed class StatusChangeService(IRequestReader reader, IRequestStatusStore store, SummaryCache summaryCache, TimeProvider time)
 {
     public const int ChangedByMaxLength = 100;
     public const int MaxBulkItems = 100;
@@ -29,7 +30,14 @@ public sealed class StatusChangeService(IRequestReader reader, IRequestStatusSto
         CheckChangedBy(errors, command.ChangedBy);
         ThrowIfAny(errors);
 
-        return await ApplyAsync(command.RequestId, command.NewStatus!.Value, command.ExpectedVersion!.Value, command.ChangedBy, cancellationToken);
+        var outcome = await ApplyAsync(command.RequestId, command.NewStatus!.Value, command.ExpectedVersion!.Value, command.ChangedBy, cancellationToken);
+        if (outcome.Kind == StatusChangeOutcomeKind.Updated)
+        {
+            // Updated means the transaction committed; only now may the cached totals go.
+            await summaryCache.RemoveAsync();
+        }
+
+        return outcome;
     }
 
     /// <summary>
@@ -44,9 +52,21 @@ public sealed class StatusChangeService(IRequestReader reader, IRequestStatusSto
         var newStatus = request.NewStatus!.Value;
 
         var outcomes = new List<StatusChangeOutcome>(items.Count);
-        foreach (var (id, expectedVersion) in items)
+        try
         {
-            outcomes.Add(await ApplyAsync(id, newStatus, expectedVersion, changedBy, cancellationToken));
+            foreach (var (id, expectedVersion) in items)
+            {
+                outcomes.Add(await ApplyAsync(id, newStatus, expectedVersion, changedBy, cancellationToken));
+            }
+        }
+        finally
+        {
+            // Once per call, after the committed items; also when the call stops midway
+            // (e.g. cancelled), because the items before that point are already saved.
+            if (outcomes.Exists(o => o.Kind == StatusChangeOutcomeKind.Updated))
+            {
+                await summaryCache.RemoveAsync();
+            }
         }
 
         return BulkStatusResultDto.From(outcomes);

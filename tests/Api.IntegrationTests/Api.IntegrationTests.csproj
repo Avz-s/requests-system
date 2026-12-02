@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- API + real PostgreSQL (and later Redis) through Testcontainers. Requires Docker. -->
+  <!-- API + real PostgreSQL and Redis through Testcontainers. Requires Docker. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
@@ -15,5 +15,6 @@
     <Using Include="Xunit" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Testcontainers.Redis" />
   </ItemGroup>
 </Project>

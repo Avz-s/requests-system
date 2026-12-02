@@ -55,6 +55,25 @@ history. This is not authentication.
 Allowed transitions: New → InProgress; InProgress → Waiting or Completed;
 Waiting → InProgress. Completed is final.
 
+## Summary cache
+
+`GET /api/requests/aggregations` without filters is the dashboard's first
+view: three aggregate queries over every request, while the totals change
+only when a status changes. That one answer is cached in Redis for 60
+seconds. Filtered summaries are always computed by the database.
+
+- **Fresh after changes:** a status change removes the cached entry after
+  its transaction commits (a bulk call removes it once).
+- **Several API instances:** the entry lives only in Redis (no in-memory
+  copy per instance), so a change on one instance is seen by all of them on
+  their next read.
+- **Redis down:** the summary is read from the database (about 1 s slower,
+  the Redis timeout), status changes still succeed and log a warning, and
+  `/health/ready` reports `Degraded` with HTTP 200. Redis keeps no data on
+  disk, so it restarts empty.
+- **Limits:** if a removal fails while Redis is unreachable from one
+  instance only, or after `seed --reset`, totals can be up to 60 seconds old.
+
 ## Develop and test
 
 Requires the .NET 10 SDK, Node.js 22 and Docker (integration tests start

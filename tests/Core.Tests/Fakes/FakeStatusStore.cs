@@ -8,6 +8,9 @@ internal sealed class FakeStatusStore : IRequestStatusStore
 {
     public HashSet<int> LoseRaceFor { get; } = [];
 
+    /// <summary>Runs after each successful write (after "commit"), e.g. to cancel the caller.</summary>
+    public Action? AfterCommit { get; init; }
+
     public List<(int RequestId, int ExpectedVersion, RequestStatus Previous, RequestStatus New, string ChangedBy)> Calls { get; } = [];
 
     public Task<int?> TryApplyAsync(
@@ -15,6 +18,12 @@ internal sealed class FakeStatusStore : IRequestStatusStore
         string changedBy, DateTimeOffset changedAt, CancellationToken cancellationToken)
     {
         Calls.Add((requestId, expectedVersion, previousStatus, newStatus, changedBy));
-        return Task.FromResult(LoseRaceFor.Contains(requestId) ? null : (int?)(expectedVersion + 1));
+        if (LoseRaceFor.Contains(requestId))
+        {
+            return Task.FromResult<int?>(null);
+        }
+
+        AfterCommit?.Invoke();
+        return Task.FromResult<int?>(expectedVersion + 1);
     }
 }

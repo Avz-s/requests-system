@@ -3,4 +3,8 @@
   <PropertyGroup>
     <RootNamespace>RequestsSystem.Core</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- HybridCache (Q17): the summary cache is a use-case rule, so it lives here; Api picks the Redis store. -->
+    <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
+  </ItemGroup>
 </Project>

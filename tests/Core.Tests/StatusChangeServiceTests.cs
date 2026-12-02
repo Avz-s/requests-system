@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using RequestsSystem.Core.Caching;
 using RequestsSystem.Core.Domain;
 using RequestsSystem.Core.Requests;
 using RequestsSystem.Core.StatusChanges;
@@ -92,7 +94,7 @@ public sealed class StatusChangeServiceTests
     public async Task Invalid_command_is_rejected_before_any_read(ChangeStatusCommand command, string field)
     {
         var reader = new FakeRequestReader(InProgressV3);
-        var service = new StatusChangeService(reader, new FakeStatusStore(), new FixedTime());
+        var service = new StatusChangeService(reader, new FakeStatusStore(), new SummaryCache(new FakeHybridCache(), NullLogger<SummaryCache>.Instance), new FixedTime());
 
         var error = await Assert.ThrowsAsync<ValidationException>(() => service.ChangeStatusAsync(command, CancellationToken.None));
 
@@ -104,5 +106,5 @@ public sealed class StatusChangeServiceTests
         new(7, newStatus, expectedVersion, "Dana");
 
     private static StatusChangeService Service(FakeStatusStore store, params RequestDto[] requests) =>
-        new(new FakeRequestReader(requests), store, new FixedTime());
+        new(new FakeRequestReader(requests), store, new SummaryCache(new FakeHybridCache(), NullLogger<SummaryCache>.Instance), new FixedTime());
 }

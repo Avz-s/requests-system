@@ -699,6 +699,68 @@ Tests:
   logged. If HybridCache does not tolerate a Redis outage on its own, I will
   stop and ask before adding any wrapper.
 
+**Status: done (2026-12-02), reviewed.** Verified: Windows build
+(0 warnings), format check, 210 backend tests in WSL; SummaryCacheTests
+passed 5 more runs in a row; turning the local copy back on failed 3 tests,
+and skipping the removal after a single change failed 4 (both restored);
+Compose check on 100,000 rows (numbers below).
+
+Stopped once, as planned: the outage test showed HybridCache serves the
+summary from the database when Redis is down, but `RemoveAsync` throws, so a
+committed change returned 500, and each Redis call waited 5 s. Asked Q26;
+answer: catch removal errors with a warning, 1 s Redis timeouts.
+
+What was built:
+- Core `Caching/SummaryCache`: key `summary:unfiltered:v1`, 60 s expiry,
+  `DisableLocalCache` (every instance reads Redis). `RemoveAsync` never
+  throws and is not cancellable; a failure is a warning (Q26).
+  Core now references `Microsoft.Extensions.Caching.Hybrid` (approved for
+  Core in §4).
+- `RequestListCriteria.HasNoFilters`; `RequestQueryService` caches only the
+  unfiltered summary (blank text filters count as none).
+- `StatusChangeService` removes the entry after a committed change: once per
+  single change, once per bulk call if any item changed (in a `finally`, so a
+  bulk call stopped midway still removes it for the items already saved).
+- Api `Caching/CachingSetup`: HybridCache + Redis (`ConnectionStrings:Redis`,
+  key prefix `Redis:InstanceName`, default `requests:`), connect and command
+  timeouts 1 s, `AbortOnConnectFail = false`. `Health/RedisHealthCheck` in
+  `/health/ready` as Degraded: 200 with body "Degraded" while Redis is down,
+  so the instance stays in service.
+- Compose: API gets the Redis connection string; Redis runs with persistence
+  off (found in the Compose check: a restarted Redis reloaded the old entry
+  from its snapshot and served totals that missed a change made during the
+  outage, until expiry). As a pure cache it now restarts empty.
+
+Known limits (documented in the README):
+- HybridCache logs its own Redis read/write failures at Error level, not
+  Warning; only the removal warning is ours.
+- If Redis is unreachable for one instance but not for others (a network
+  split), a missed removal can leave a stale entry for up to 60 s.
+- `seed --reset` does not touch the cache: totals can be old for up to 60 s.
+
+Compose check (WSL2 on this machine, one run each, not a benchmark):
+- Summary: first read 1.15–1.94 s (database), cached 7–19 ms; filtered
+  (never cached) 0.19–0.39 s. Redis key TTL 58 s right after caching.
+- PATCH → key removed (exists = 0) → next read shows the new count.
+- Redis stopped: summary 200 in 1.3–1.9 s with correct counts; PATCH 200 in
+  1.87 s; warning logged; `/health/ready` 200 "Degraded".
+- Redis started again: first summary fresh (matched the database).
+
+Tests:
+- Core.Tests `SummaryCacheRulesTests` (FakeHybridCache): unfiltered loaded
+  once with 60 s and DisableLocalCache; 8 filtered cases never cached; one
+  removal per successful single change, none for 404/409/422/lost race; one
+  per bulk call; none for a bulk call with no change; removal after a
+  cancelled bulk call; a failing removal does not fail the change.
+- `SummaryCacheTests` (real Redis): (a) entry in Redis with TTL ≤ 60 s, a
+  SQL change is not seen until a PATCH removes the entry, filtered summary
+  is live; (b) two API hosts on one Redis: B caches, A reads B's entry, A
+  changes a status, B's next read is fresh; (c) own Redis container stopped
+  mid-test: summary from the database, PATCH 200, ready = Degraded, warning
+  logged.
+- Test hosts now get a Redis container (shared, with a key prefix per
+  database).
+
 ### T11 · Angular list, filters, summary
 - Store with signals; URL query params as source of truth; search debounced
   300 ms, other filters immediate; `switchMap` with `catchError` inside;

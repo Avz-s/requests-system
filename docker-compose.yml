@@ -17,8 +17,11 @@ services:
       retries: 20
       start_period: 10s
 
+  # Cache only (Q17): no persistence, so a restarted Redis starts empty instead of
+  # reloading entries that may have gone stale while it was down (Q26).
   redis:
     image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -46,6 +49,7 @@ services:
       dockerfile: src/Api/Dockerfile
     environment:
       ConnectionStrings__Requests: "Host=db;Port=5432;Database=${POSTGRES_DB:-requests};Username=${POSTGRES_USER:-requests};Password=${POSTGRES_PASSWORD:-requests_local_only};GSS Encryption Mode=Disable"
+      ConnectionStrings__Redis: "redis:6379"
       OpenApi__Enabled: "true"
     ports:
       - "${API_PORT:-5080}:8080"

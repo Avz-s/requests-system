@@ -16,16 +16,25 @@ public sealed class WritableApp : IAsyncDisposable
     private readonly string _adminConnectionString;
     private readonly string _databaseName;
 
-    private WritableApp(string adminConnectionString, string databaseName, string connectionString, SeedData data)
+    private WritableApp(string adminConnectionString, string databaseName, string connectionString, string redisConnectionString, SeedData data)
     {
         _adminConnectionString = adminConnectionString;
         _databaseName = databaseName;
         Data = data;
         DataSource = NpgsqlDataSource.Create(connectionString);
-        Factory = new IsolatedAppFactory(connectionString);
+        ConnectionString = connectionString;
+        RedisConnectionString = redisConnectionString;
+        Factory = CreateInstance();
     }
 
     public IsolatedAppFactory Factory { get; }
+
+    public string ConnectionString { get; }
+
+    public string RedisConnectionString { get; }
+
+    /// <summary>Key prefix in the shared Redis, unique to this database.</summary>
+    public string RedisInstanceName => _databaseName + ":";
 
     public NpgsqlDataSource DataSource { get; }
 
@@ -55,13 +64,17 @@ public sealed class WritableApp : IAsyncDisposable
         }
 
         var data = SeedDataGenerator.Generate(requestCount, SeedDataGenerator.DefaultSeed, SeedDataGenerator.DefaultReferenceDate);
-        return new WritableApp(shared.ConnectionString, databaseName, connectionString, data);
+        return new WritableApp(shared.ConnectionString, databaseName, connectionString, shared.RedisConnectionString, data);
     }
 
+    /// <summary>Another API host on the same database and Redis entries, like a second instance. Caller disposes.</summary>
+    public IsolatedAppFactory CreateInstance(string? redisConnectionString = null) =>
+        new(ConnectionString, redisConnectionString ?? RedisConnectionString, RedisInstanceName);
+
     /// <summary>A client that sends X-User-Name the way the Angular app will: percent-encoded UTF-8 (Q25).</summary>
-    public HttpClient CreateClient(string? userName = DefaultUser)
+    public HttpClient CreateClient(string? userName = DefaultUser, IsolatedAppFactory? instance = null)
     {
-        var client = Factory.CreateClient();
+        var client = (instance ?? Factory).CreateClient();
         if (userName is not null)
         {
             client.DefaultRequestHeaders.Add("X-User-Name", Uri.EscapeDataString(userName));

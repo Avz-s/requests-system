@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using RequestsSystem.Core.Caching;
 using RequestsSystem.Core.Domain;
 using RequestsSystem.Core.Requests;
 using RequestsSystem.Core.StatusChanges;
@@ -18,7 +20,7 @@ public sealed class BulkStatusChangeTests
     public async Task Each_item_gets_its_own_outcome_in_the_order_sent_and_only_allowed_ones_are_written()
     {
         var store = new FakeStatusStore { LoseRaceFor = { 2 } };
-        var service = new StatusChangeService(new FakeRequestReader(InProgress, InProgressToLose, Completed, Stale), store, new FixedTime());
+        var service = new StatusChangeService(new FakeRequestReader(InProgress, InProgressToLose, Completed, Stale), store, new SummaryCache(new FakeHybridCache(), NullLogger<SummaryCache>.Instance), new FixedTime());
         var request = new BulkStatusRequest(RequestStatus.Waiting,
         [
             new(3, 3), // Completed is final
@@ -66,7 +68,7 @@ public sealed class BulkStatusChangeTests
     {
         var reader = new FakeRequestReader(InProgress);
         var store = new FakeStatusStore();
-        var service = new StatusChangeService(reader, store, new FixedTime());
+        var service = new StatusChangeService(reader, store, new SummaryCache(new FakeHybridCache(), NullLogger<SummaryCache>.Instance), new FixedTime());
 
         var error = await Assert.ThrowsAsync<ValidationException>(() => service.ChangeStatusBulkAsync(request, changedBy, CancellationToken.None));
 
@@ -78,7 +80,7 @@ public sealed class BulkStatusChangeTests
     [Fact]
     public async Task Exactly_one_hundred_items_are_accepted()
     {
-        var service = new StatusChangeService(new FakeRequestReader(), new FakeStatusStore(), new FixedTime());
+        var service = new StatusChangeService(new FakeRequestReader(), new FakeStatusStore(), new SummaryCache(new FakeHybridCache(), NullLogger<SummaryCache>.Instance), new FixedTime());
         var items = Enumerable.Range(1, StatusChangeService.MaxBulkItems).Select(i => new BulkStatusItem(i, 1)).ToList();
 
         var result = await service.ChangeStatusBulkAsync(new(RequestStatus.Waiting, items), "Dana", CancellationToken.None);
