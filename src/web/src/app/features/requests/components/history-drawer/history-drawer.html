@@ -1,0 +1,41 @@
+<header class="head">
+  <h2 mat-dialog-title>History</h2>
+  <button mat-button type="button" mat-dialog-close>Close</button>
+</header>
+<mat-dialog-content [attr.aria-busy]="loading()">
+  <p class="subject"><span class="id">#{{ request.id }}</span> <span dir="auto">{{ request.title }}</span></p>
+  <p class="meta"><span dir="auto">{{ request.organizationName }}</span></p>
+
+  <div class="progress">
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading history" />
+    }
+  </div>
+
+  @if (error(); as error) {
+    <div class="error-banner" role="alert">
+      <p>Could not load the history. {{ error }}</p>
+      <button mat-stroked-button type="button" (click)="load()">Retry</button>
+    </div>
+  } @else if (loaded()) {
+    @if (newestFirst().length === 0) {
+      <p class="meta">No status changes yet. It has been {{ statusLabel(request.status) }} since it was created.</p>
+    } @else {
+      <ol class="timeline" aria-label="Status changes, newest first">
+        @for (entry of newestFirst(); track entry.id) {
+          <li>
+            <p class="change">
+              <span class="status" [attr.data-status]="entry.previousStatus"><span class="dot"></span>{{ statusLabel(entry.previousStatus) }}</span>
+              <span class="arrow" aria-hidden="true">→</span><span class="visually-hidden"> to </span>
+              <span class="status" [attr.data-status]="entry.newStatus"><span class="dot"></span>{{ statusLabel(entry.newStatus) }}</span>
+            </p>
+            <p class="meta">
+              <time [attr.datetime]="entry.changedAt">{{ entry.changedAt | date: 'yyyy-MM-dd HH:mm' : 'UTC' }} UTC</time>
+              · by <span dir="auto">{{ entry.changedBy }}</span>
+            </p>
+          </li>
+        }
+      </ol>
+    }
+  }
+</mat-dialog-content>

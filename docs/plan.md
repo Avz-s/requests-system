@@ -876,6 +876,72 @@ header. Changes:
 - Proof: specs for 409 handling and bulk result display; manual walkthrough
   in Compose (recorded only after you confirm it).
 
+**Status: done (2026-12-02), awaiting review.** New decisions before coding:
+Q27 (bulk selection on the current page only, cleared on any query change
+and after a bulk change) and Q28 (offer every status at least one selected
+row can move to; warn how many cannot; send them anyway; the result shows
+them as not allowed). Verified: `ng lint` clean; 44 Angular tests; build
+(initial 410 kB, page chunk 399 kB, within budget); screenshots of the Compose
+app at 1440 and 1280 px (all ten columns fit); through nginx on 100,000 rows:
+PATCH 200, the same PATCH with the old version 409 with `version_conflict`,
+`currentStatus` and `currentVersion`, the Hebrew name stored in the history,
+bulk of 3 New + 1 Completed → 200 with 3 Updated and 1 InvalidTransition,
+PATCH without a name 400 (data reset with `seed --reset` afterwards).
+Browser walkthrough by me with the Playwright MCP (Compose, 100,000 rows):
+status change with the name prompt (Hebrew name; confirmation; list and
+summary reloaded); a 409 forced from two tabs (the dialog explained it,
+showed the new status and its one allowed move, nothing retried; closing
+reloaded the table); history panel (newest first, who and when); bulk of 2
+Waiting + 2 Completed to In progress (warning "2 of 4 cannot move", result
+"2 of 4 updated. 2 not allowed" with a line per request; closing cleared the
+selection and reloaded). It found two bugs, both fixed and rechecked in the
+browser: the name field's label was hidden in dialogs (density -2; dialogs now
+use -1 like the filter bar), and nginx sent `index.html` without
+`Cache-Control`, so the browser kept an old copy after a rebuild and loaded old
+styles (now `no-cache` for `index.html`; hashed bundles unchanged). Data reset
+afterwards. You confirmed your own walkthrough of these flows (2026-12-02).
+
+What was built (`src/web/src/app`):
+- `core/user-name/`: `user-name.service.ts` (the name, kept in
+  localStorage; `require()` asks once), `user-name-dialog.ts` ("not a
+  login"), `user-name.interceptor.ts` (adds `X-User-Name`, percent-encoded
+  UTF-8 per Q25, to non-GET API calls). The header shows the name with
+  "Change name". The dialog code and MatDialog load on first use, which keeps
+  the first download within budget.
+- `models/status-change.ts`: allowed transitions mirrored from Q02 (the API
+  still decides), history, outcome and bulk types.
+- API service: `get`, `history`, `changeStatus` (PATCH), `bulkStatus`.
+- `status-dialog`: offers only the allowed moves; saves with the version the
+  row showed; on 409 it says someone else changed the request, reloads it
+  (GET), shows the new status and choices, and waits for the user (never
+  retries); 422 likewise; 404 says it no longer exists; closing after any of
+  these reloads the table. Saving is disabled while a call runs.
+- `history-drawer`: a panel on the right, newest change first, with who and
+  when (UTC), empty and error-with-retry states.
+- `bulk-status-dialog`: Q28 choices and warning; sends every selected row
+  with its version; shows totals and one line per request ("Updated to …",
+  "someone else changed it first (now …)", "Not allowed from …", "no longer
+  exists").
+- Table: a checkbox column (select all on the page), the status of an open
+  request is the button that opens the change dialog (Completed is plain
+  text: final), a History button per row, and a "n selected on this page ·
+  Change status… · Clear selection" bar above the table. Selected rows are
+  tinted.
+- Store: `selectedIds` / `selectedRows` (rows taken from the current list, so
+  the versions are the latest loaded), cleared on query change (Q27).
+- Page: opens the dialogs; after a change it reloads the list and the summary
+  and shows a short confirmation.
+
+Tests (+13, now 44): `status-dialog.spec.ts` (4: allowed moves and the
+version sent; 409 → explain, reload, choose again, no auto retry; 422 then
+close reports the row as stale; cancelling the name sends nothing),
+`bulk-status-dialog.spec.ts` (2: choices and warning; items with versions and
+the per-item result), `history-drawer.spec.ts` (2), `user-name.interceptor.spec.ts`
+(2: Hebrew name encoded on changes, not on reads; no name, no header), store
++1 (selection on the page, cleared on paging), table +1 (selection bar;
+Completed has no status button), API service +1 (PATCH and bulk bodies). A
+sabotage check (no reload after a conflict) made 2 dialog tests fail.
+
 ### T13 · Performance
 - On 100,000 rows: list with search + filter + sort, and uncached
   aggregations. EXPLAIN (ANALYZE, BUFFERS) without and with the key indexes;

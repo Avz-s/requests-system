@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSortModule, Sort } from '@angular/material/sort';
@@ -21,7 +22,9 @@ const SORT_TEXT: Record<SortField, Record<SortDir, string>> = {
 /** One page of requests with server-side sorting and paging. Display only; emits what the user asks for. */
 @Component({
   selector: 'app-request-table',
-  imports: [DatePipe, DecimalPipe, MatButtonModule, MatPaginatorModule, MatProgressBarModule, MatSortModule, MatTableModule],
+  imports: [
+    DatePipe, DecimalPipe, MatButtonModule, MatCheckboxModule, MatPaginatorModule, MatProgressBarModule, MatSortModule, MatTableModule,
+  ],
   providers: [{ provide: MatPaginatorIntl, useClass: RangeLabelIntl }],
   templateUrl: './request-table.html',
   styleUrl: './request-table.scss',
@@ -38,13 +41,26 @@ export class RequestTable {
   readonly clearFilters = output();
   readonly clearSearch = output();
 
-  protected readonly columns = ['id', 'title', 'organizationName', 'status', 'priority', 'assignedTo', 'createdAt', 'updatedAt'];
+  /** Rows selected for a bulk change (current page only, Q27). */
+  readonly selectedIds = input<ReadonlySet<number>>(new Set());
+  readonly toggleRow = output<number>();
+  readonly toggleAll = output();
+  readonly clearSelection = output();
+  readonly bulkChange = output();
+  readonly changeStatus = output<RequestDto>();
+  readonly showHistory = output<RequestDto>();
+
+  protected readonly columns = [
+    'select', 'id', 'title', 'organizationName', 'status', 'priority', 'assignedTo', 'createdAt', 'updatedAt', 'actions',
+  ];
   protected readonly pageSizes = PAGE_SIZES;
   protected readonly statusLabel = statusLabel;
   protected readonly data = computed(() => this.state().data);
   protected readonly rows = computed(() => this.data()?.items ?? []);
   protected readonly total = computed(() => this.data()?.totalCount ?? 0);
   protected readonly totalPages = computed(() => Math.max(1, Math.ceil(this.total() / this.query().pageSize)));
+  protected readonly selectedCount = computed(() => this.rows().filter((row) => this.selectedIds().has(row.id)).length);
+  protected readonly allSelected = computed(() => this.rows().length > 0 && this.selectedCount() === this.rows().length);
   protected readonly sortText = computed(() => SORT_TEXT[this.query().sortBy][this.query().sortDir]);
   protected readonly isEmpty = computed(() => !this.state().loading && !this.state().error && this.total() === 0 && !!this.data());
   protected readonly pastEnd = computed(() => {

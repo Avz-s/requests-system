@@ -103,6 +103,31 @@ describe('RequestTable', () => {
     expect(clearedSearch).toBe(1);
   });
 
+  it('shows the selection bar, and a Completed request cannot be opened for a status change', async () => {
+    let bulk = 0;
+    const toggled: number[] = [];
+    fixture.componentInstance.bulkChange.subscribe(() => bulk++);
+    fixture.componentInstance.toggleRow.subscribe((id) => toggled.push(id));
+    const done: RequestDto = { ...ROW, id: 8, status: 'Completed' };
+    fixture.componentRef.setInput('selectedIds', new Set([7]));
+    await render({ loading: false, data: result([ROW, done]), error: null });
+
+    expect(element.querySelector('.selection')?.textContent).toContain('1 selected on this page');
+    element.querySelector<HTMLButtonElement>('.selection button')!.click();
+    expect(bulk).toBe(1);
+
+    element.querySelectorAll<HTMLInputElement>('td.select input')[1].click();
+    expect(toggled).toEqual([8]);
+
+    const opened: number[] = [];
+    fixture.componentInstance.changeStatus.subscribe((row) => opened.push(row.id));
+    const statusButtons = element.querySelectorAll<HTMLButtonElement>('.status-button');
+    expect(statusButtons).toHaveLength(1); // Completed is final: shown as text, not a button
+    expect(statusButtons[0].getAttribute('aria-label')).toBe('Change status of request 7, now In progress');
+    statusButtons[0].click();
+    expect(opened).toEqual([7]);
+  });
+
   it('jumps to a typed page, kept within the pages that exist', async () => {
     const pages: number[] = [];
     fixture.componentInstance.pageChange.subscribe((event) => pages.push(event.page));

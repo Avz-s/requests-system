@@ -1,5 +1,13 @@
 <header class="app-header">
   <h1>Requests</h1>
+  <div class="user">
+    @if (userName.name(); as name) {
+      <span class="muted">Changes recorded as</span> <strong dir="auto">{{ name }}</strong>
+      <button mat-button type="button" (click)="userName.ask()">Change name</button>
+    } @else {
+      <button mat-button type="button" (click)="userName.ask()">Set your name</button>
+    }
+  </div>
 </header>
 <main>
   <router-outlet />

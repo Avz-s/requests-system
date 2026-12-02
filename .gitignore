@@ -15,3 +15,6 @@ dist/
 
 # The brief is not ours to publish (CLAUDE.md)
 docs/assignment.pdf
+
+# Playwright MCP output (snapshots, screenshots, console logs)
+.playwright-mcp/

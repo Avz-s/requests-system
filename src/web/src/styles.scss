@@ -17,8 +17,9 @@ html {
 }
 
 // Material hides the label of a filled form field at density -2 or lower, so the filter
-// fields use -1 to keep their labels; the table and paginator stay compact at -2.
-app-filter-bar {
+// fields and dialogs use -1 to keep their labels; the table and paginator stay compact at -2.
+app-filter-bar,
+.mat-mdc-dialog-container {
   @include mat.theme((
     density: -1,
   ));
@@ -53,9 +54,29 @@ body {
 [data-status='Waiting'] { --status-color: #7c3aed; }
 [data-status='Completed'] { --status-color: #6b7280; }
 
+// A status name with its dot (table, dialogs, history).
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--status-color);
+  }
+}
+
 // Sortable column headers show a faint arrow at rest, so they differ from the others before hover.
 .mat-sort-header .mat-sort-header-arrow {
   opacity: 0.3;
+}
+
+// The history panel: a dialog docked to the right edge, square on that side.
+.side-panel .mat-mdc-dialog-surface {
+  border-radius: 12px 0 0 12px;
 }
 
 // Text for screen readers only.

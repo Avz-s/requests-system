@@ -70,6 +70,13 @@ export class RequestsStore {
   /** Goes up on every "Clear filters", so the filter bar also empties text it never applied. */
   readonly clearCount = signal(0);
 
+  /**
+   * Selected rows for a bulk change: on the current page only (Q27). Cleared whenever the query
+   * changes and after a bulk change, so every selected row is on screen with the version shown.
+   */
+  readonly selectedIds = signal<ReadonlySet<number>>(new Set());
+  readonly selectedRows = computed(() => (this.list().data?.items ?? []).filter((row) => this.selectedIds().has(row.id)));
+
   constructor() {
     const destroyRef = inject(DestroyRef);
 
@@ -96,7 +103,10 @@ export class RequestsStore {
       )
       .subscribe((next) => this.summary.update((state) => keepDataWhileLoading(state, next)));
 
-    this.query$.pipe(takeUntilDestroyed(destroyRef)).subscribe((query) => this.searchText.set(query.search ?? ''));
+    this.query$.pipe(takeUntilDestroyed(destroyRef)).subscribe((query) => {
+      this.searchText.set(query.search ?? '');
+      this.clearSelection();
+    });
 
     // 1–2 characters are not a valid search (Q12): keep the current results until there are 3.
     this.searchInput$
@@ -138,6 +148,28 @@ export class RequestsStore {
 
   setPage(page: number, pageSize: number): void {
     this.navigate({ ...this.query(), page, pageSize });
+  }
+
+  toggleSelected(id: number): void {
+    const next = new Set(this.selectedIds());
+    if (!next.delete(id)) {
+      next.add(id);
+    }
+
+    this.selectedIds.set(next);
+  }
+
+  /** Selects every row on the page, or none when all are already selected. */
+  toggleAllSelected(): void {
+    const ids = (this.list().data?.items ?? []).map((row) => row.id);
+    const allSelected = ids.length > 0 && ids.every((id) => this.selectedIds().has(id));
+    this.selectedIds.set(new Set(allSelected ? [] : ids));
+  }
+
+  clearSelection(): void {
+    if (this.selectedIds().size > 0) {
+      this.selectedIds.set(new Set());
+    }
   }
 
   /** Fetches the list and summary again for the same query (retry, or after a change). */

@@ -21,4 +21,11 @@
   (pageChange)="store.setPage($event.page, $event.pageSize)"
   (retry)="store.reload()"
   (clearFilters)="store.clearFilters()"
-  (clearSearch)="store.clearSearch()" />
+  (clearSearch)="store.clearSearch()"
+  [selectedIds]="store.selectedIds()"
+  (toggleRow)="store.toggleSelected($event)"
+  (toggleAll)="store.toggleAllSelected()"
+  (clearSelection)="store.clearSelection()"
+  (bulkChange)="bulkChange()"
+  (changeStatus)="changeStatus($event)"
+  (showHistory)="showHistory($event)" />

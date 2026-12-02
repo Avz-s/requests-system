@@ -1,0 +1,43 @@
+p {
+  margin: 0 0 12px;
+}
+
+.subject {
+  display: flex;
+  gap: 8px;
+  font: var(--mat-sys-title-small);
+}
+
+.id {
+  color: var(--mat-sys-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.current,
+.final {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.current .status {
+  color: var(--mat-sys-on-surface);
+}
+
+.notice {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-on-tertiary-container);
+}
+
+.error-banner {
+  margin-bottom: 12px;
+}
+
+.targets {
+  display: flex;
+  flex-direction: column;
+}
+
+.progress {
+  height: 4px;
+}

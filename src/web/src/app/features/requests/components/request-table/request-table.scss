@@ -43,6 +43,20 @@ table {
   width: 100%;
 }
 
+// Ten columns: tighter cell padding keeps the table within a 1280 px window.
+.mat-mdc-header-cell,
+.mat-mdc-cell {
+  padding-inline: 10px;
+
+  &:first-child {
+    padding-left: 16px;
+  }
+
+  &:last-child {
+    padding-right: 16px;
+  }
+}
+
 .number,
 .date {
   white-space: nowrap;
@@ -56,7 +70,7 @@ table {
 }
 
 .title {
-  min-width: 240px;
+  min-width: 200px;
 }
 
 .clip {
@@ -66,33 +80,87 @@ table {
 }
 
 .organization .clip {
-  max-width: 220px;
+  max-width: 190px;
 }
 
 .handler .clip {
-  max-width: 150px;
+  max-width: 130px;
 }
 
 .muted {
   color: var(--mat-sys-on-surface-variant);
 }
 
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-}
-
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--status-color);
-}
-
 .priority.high {
   font-weight: 600;
+}
+
+.select {
+  width: 40px;
+  padding-right: 0;
+}
+
+.row-actions {
+  white-space: nowrap;
+  padding-right: 12px;
+}
+
+// The status in a row is a small outlined button that opens the change dialog.
+.status-button,
+.link-button {
+  border-radius: 8px;
+  color: var(--mat-sys-on-surface);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+
+  &:hover {
+    background: var(--mat-sys-surface-container-high);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 1px;
+  }
+}
+
+.status-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: -9px;
+  padding: 2px 6px 2px 8px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  background: none;
+}
+
+.chevron {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: var(--mat-sys-on-surface-variant);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.link-button {
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--mat-sys-primary);
+  font-weight: 500;
+}
+
+tr.selected td {
+  background: var(--mat-sys-secondary-container);
+}
+
+.selection {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--mat-sys-body-medium);
 }
 
 .message {

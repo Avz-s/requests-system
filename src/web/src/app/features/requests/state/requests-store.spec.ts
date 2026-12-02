@@ -234,6 +234,22 @@ describe('RequestsStore', () => {
     expect(store.clearCount()).toBe(1);
   });
 
+  it('selects rows on the current page only, and clears the selection when the query changes (Q27)', () => {
+    createStore();
+    listCalls[0].respond(page(1, 2, 3));
+
+    store.toggleSelected(2);
+    expect(store.selectedRows().map((row) => row.id)).toEqual([2]);
+    store.toggleAllSelected();
+    expect([...store.selectedIds()]).toEqual([1, 2, 3]);
+    store.toggleAllSelected();
+    expect(store.selectedIds().size).toBe(0);
+
+    store.toggleSelected(3);
+    store.setPage(2, 25);
+    expect(store.selectedIds().size).toBe(0);
+  });
+
   it('says when a lookup list could not be loaded, instead of showing an empty list', () => {
     createStore({}, { assigneesFail: true });
 

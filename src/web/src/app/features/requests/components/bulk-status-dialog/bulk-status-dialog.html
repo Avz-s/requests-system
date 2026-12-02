@@ -1,0 +1,62 @@
+<h2 mat-dialog-title>Change status of {{ requests.length }} {{ requests.length === 1 ? 'request' : 'requests' }}</h2>
+<mat-dialog-content>
+  @if (result(); as result) {
+    <p class="totals" role="status">
+      <strong>{{ result.updated }} of {{ result.total }} updated.</strong>
+      @if (result.conflicts) { {{ result.conflicts }} changed by someone else first. }
+      @if (result.invalidTransitions) { {{ result.invalidTransitions }} not allowed. }
+      @if (result.notFound) { {{ result.notFound }} no longer exist. }
+    </p>
+    <ul class="results" aria-label="Result per request">
+      @for (row of rows(); track row.id) {
+        <li [class.failed]="row.outcome.kind !== 'Updated'">
+          <span class="id">#{{ row.id }}</span>
+          <span class="title" dir="auto">{{ row.title }}</span>
+          <span class="outcome">{{ row.text }}</span>
+        </li>
+      }
+    </ul>
+    @if (result.updated < result.total) {
+      <p class="hint">The rows that were not changed keep their current status. The table reloads when you close this.</p>
+    }
+  } @else {
+    @if (targets.length === 0) {
+      <p>None of the selected requests can change status (they are all Completed, which is final).</p>
+    } @else {
+      <mat-radio-group class="targets" aria-label="New status" [value]="target()" (change)="target.set($event.value)"
+        [disabled]="busy()">
+        @for (status of targets; track status) {
+          <mat-radio-button [value]="status">
+            <span class="status" [attr.data-status]="status"><span class="dot"></span>{{ statusLabel(status) }}</span>
+          </mat-radio-button>
+        }
+      </mat-radio-group>
+      @if (target() && cannotMove() > 0) {
+        <p class="warning">
+          {{ cannotMove() }} of {{ requests.length }} cannot move to {{ statusLabel(target()!) }} from their current
+          status. They will be sent anyway and reported as not allowed.
+        </p>
+      }
+    }
+    @if (error(); as error) {
+      <p class="error-banner" role="alert">Nothing was changed. {{ error }}</p>
+    }
+    <div class="progress">
+      @if (busy()) {
+        <mat-progress-bar mode="indeterminate" aria-label="Saving" />
+      }
+    </div>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @if (result()) {
+    <button mat-flat-button type="button" (click)="close()">Close</button>
+  } @else {
+    <button mat-button type="button" [disabled]="busy()" (click)="close()">Cancel</button>
+    @if (targets.length > 0) {
+      <button mat-flat-button type="button" [disabled]="!target() || busy()" (click)="send()">
+        {{ busy() ? 'Saving…' : 'Change ' + requests.length }}
+      </button>
+    }
+  }
+</mat-dialog-actions>

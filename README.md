@@ -45,6 +45,14 @@ date range are included. Selecting a count in the summary (a status, Open,
 or under "Show details" a priority or handler) filters the table by it;
 "Open" means New, In progress or Waiting.
 
+To change a status, select the status of a request in the table (Completed
+is final, so it has no button). The first change asks for your name, which is
+recorded in the history (it is not a login; change it in the header). If
+someone else changed the request first, the dialog says so, shows its current
+status and lets you choose again; nothing is retried for you. "History" shows
+every change of a request. To change several at once, tick them (current page
+only) and choose "Change status…": you get a result for each request.
+
 ## Changing status
 
 Status changes need an `X-User-Name` header (the name, percent-encoded as

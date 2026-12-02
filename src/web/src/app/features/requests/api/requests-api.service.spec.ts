@@ -28,6 +28,19 @@ describe('RequestsApiService', () => {
     request.flush({ items: [], page: 3, pageSize: 25, totalCount: 0, totalPages: 0 });
   });
 
+  it('changes a status with the version that was read, and sends bulk items as given', () => {
+    api.changeStatus(7, 'Waiting', 3).subscribe();
+    api.bulkStatus('InProgress', [{ id: 1, expectedVersion: 2 }]).subscribe();
+
+    const patch = http.expectOne('/api/requests/7/status');
+    expect(patch.request.method).toBe('PATCH');
+    expect(patch.request.body).toEqual({ newStatus: 'Waiting', expectedVersion: 3 });
+    patch.flush({});
+    const bulk = http.expectOne('/api/requests/bulk-status');
+    expect(bulk.request.body).toEqual({ newStatus: 'InProgress', items: [{ id: 1, expectedVersion: 2 }] });
+    bulk.flush({});
+  });
+
   it('sends the summary without parameters when nothing is filtered (the cached case)', () => {
     api.summary(DEFAULT_QUERY).subscribe();
 

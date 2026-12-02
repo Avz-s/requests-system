@@ -1,7 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { PagedResult, RequestDto } from '../models/request';
+import { PagedResult, RequestDto, RequestStatus } from '../models/request';
+import { BulkStatusItem, BulkStatusResult, StatusHistoryEntry } from '../models/status-change';
 import { RequestFilters, RequestQuery, toParams } from '../models/request-query';
 import { RequestSummary } from '../models/summary';
 
@@ -24,5 +25,22 @@ export class RequestsApiService {
 
   organizations(): Observable<string[]> {
     return this.http.get<string[]>('/api/lookups/organizations');
+  }
+
+  get(id: number): Observable<RequestDto> {
+    return this.http.get<RequestDto>(`/api/requests/${id}`);
+  }
+
+  history(id: number): Observable<StatusHistoryEntry[]> {
+    return this.http.get<StatusHistoryEntry[]>(`/api/requests/${id}/history`);
+  }
+
+  /** 200 with the updated request; 409 / 422 / 404 come back as errors with ProblemDetails. */
+  changeStatus(id: number, newStatus: RequestStatus, expectedVersion: number): Observable<RequestDto> {
+    return this.http.patch<RequestDto>(`/api/requests/${id}/status`, { newStatus, expectedVersion });
+  }
+
+  bulkStatus(newStatus: RequestStatus, items: BulkStatusItem[]): Observable<BulkStatusResult> {
+    return this.http.post<BulkStatusResult>('/api/requests/bulk-status', { newStatus, items });
   }
 }

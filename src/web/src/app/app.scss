@@ -14,3 +14,21 @@
     margin: 0;
   }
 }
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font: var(--mat-sys-body-medium);
+
+  strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.muted {
+  color: var(--mat-sys-on-surface-variant);
+}

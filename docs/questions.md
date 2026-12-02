@@ -457,3 +457,43 @@ Status values: Open, Answered, Superseded.
 - **Blocking:** Yes (T10)
 - **My answer:** Option A: catch Redis errors on removal and log a warning (the change still returns 200); lower the Redis connect and command timeouts to 1 s; document the possible stale entry (up to 60 s) after Redis recovers.
 - **Status:** Answered
+
+### Q27 · Bulk selection scope in Angular
+- **Section:** §5; follows Q21 (bulk UI with multi-select) and Q03
+- **Question:** Can the user select requests across pages and filters, or
+  only on the page shown?
+- **Why it matters:** Each bulk item carries the version the user saw. A
+  selection kept across pages holds versions that may be old, and rows the
+  user can no longer see. The API takes at most 100 items; a page holds at
+  most 100 rows.
+- **Options:**
+  A. Current page only: selection is cleared when the page, sort, filters or
+     search change, and after a bulk change.
+  B. Keep the selection across pages and filters (up to 100), with a
+     "n selected" bar and a way to review it.
+- **Recommendation:** A. Simple, the user sees every row they change, the
+  versions are fresh, and it fits the 100-item limit by construction.
+- **Blocking:** Yes (T12)
+- **My answer:** Option A: current page only; selection is cleared when the page, sort, filters or search change, and after a bulk change.
+- **Status:** Answered
+
+### Q28 · Target statuses offered in the bulk dialog
+- **Section:** §4, §5; follows Q02 (allowed transitions) and Q21
+- **Question:** The selected rows can be in different statuses. Which target
+  statuses does the bulk dialog offer, and what happens to rows that cannot
+  move there?
+- **Why it matters:** Q21 asks for a result per item; the API answers
+  InvalidTransition for rows that cannot move (Q03).
+- **Options:**
+  A. Offer every status that at least one selected row can move to. Before
+     sending, say how many selected rows cannot move there; send them anyway,
+     and the result lists them as "not allowed".
+  B. Same choices as A, but leave out the rows that cannot move (they are
+     not sent and listed as skipped).
+  C. Offer only statuses that every selected row can move to.
+- **Recommendation:** A. The warning comes first, nothing is hidden, and the
+  per-item result matches what the API decided (the server stays the only
+  judge of transitions).
+- **Blocking:** Yes (T12)
+- **My answer:** Option A: offer every status at least one selected row can move to; warn how many cannot move there; send them anyway and show them as "not allowed" in the result.
+- **Status:** Answered
