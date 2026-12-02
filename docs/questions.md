@@ -497,3 +497,25 @@ Status values: Open, Answered, Superseded.
 - **Blocking:** Yes (T12)
 - **My answer:** Option A: offer every status at least one selected row can move to; warn how many cannot move there; send them anyway and show them as "not allowed" in the result.
 - **Status:** Answered
+
+### Q29 · Cache the filter lookups too (T13 finding)
+- **Section:** §6, §7; changes Q15/Q17 ("only the unfiltered summary is cached")
+- **Question:** T13 measured the two lookups (distinct handlers and
+  organizations) at about 50 ms each in the database, by full scan; indexes do
+  not help. Cache them as well?
+- **Why it matters:** The app fetches both each time it opens. The values
+  change only when the data does: there is no create or edit (Q07), and a
+  status change never changes a name. Only a `seed --reset` with a different
+  `--count` could change them.
+- **Options:**
+  A. Cache both lists in HybridCache (Redis plus the local copy, since nothing
+     needs to remove them) for 10 minutes; no invalidation.
+  B. Keep them uncached.
+  Also measured and documented, not implemented: keyset paging, capped or
+  estimated counts, an index on (status, id).
+- **Recommendation:** A. Keep offset paging (Q14); document keyset paging and
+  capped counts as the next step.
+- **Blocking:** No
+- **My answer:** As recommended: keep offset paging and only document keyset
+  paging and capped counts; cache the lookups (option A).
+- **Status:** Answered

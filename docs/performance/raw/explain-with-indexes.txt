@@ -1,0 +1,424 @@
+# EXPLAIN (ANALYZE, BUFFERS), with secondary indexes. 2026-12-02T17:28:37Z
+# Each query: 1 warm-up + 5 runs; the plan shown is the last run; median of Execution Time.
+# Keyset cursor: (2025-11-29T06:00:07.000000Z, 81108)
+
+## list_default_count  (median 21.464 ms; runs: 21.180 23.162 21.297 21.464 22.500)
+SELECT count(*)::int FROM requests AS r;
+                                                        QUERY PLAN                                                         
+---------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=2918.00..2918.01 rows=1 width=4) (actual time=22.346..22.348 rows=1.00 loops=1)
+   Buffers: shared hit=1668
+   ->  Seq Scan on requests r  (cost=0.00..2668.00 rows=100000 width=0) (actual time=0.029..12.222 rows=100000.00 loops=1)
+         Buffers: shared hit=1668
+ Planning:
+   Buffers: shared hit=273
+ Planning Time: 1.478 ms
+ Execution Time: 22.500 ms
+(8 rows)
+
+## list_default_page  (median 0.337 ms; runs: 0.385 0.271 0.352 0.278 0.337)
+SELECT r.id, r.title, r.organization_name, r.status, r.priority, r.assigned_to, r.created_at, r.updated_at, r.version FROM requests AS r ORDER BY r.created_at DESC, r.id DESC LIMIT 25 OFFSET 0;
+                                                                            QUERY PLAN                                                                             
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..2.99 rows=25 width=94) (actual time=0.117..0.293 rows=25.00 loops=1)
+   Buffers: shared hit=28
+   ->  Index Scan Backward using ix_requests_created_at_id on requests r  (cost=0.42..10307.42 rows=100000 width=94) (actual time=0.115..0.288 rows=25.00 loops=1)
+         Index Searches: 1
+         Buffers: shared hit=28
+ Planning:
+   Buffers: shared hit=303
+ Planning Time: 1.287 ms
+ Execution Time: 0.337 ms
+(9 rows)
+
+## list_search_status_count  (median 16.829 ms; runs: 16.518 16.998 16.155 16.829 18.549)
+SELECT count(*)::int FROM requests AS r WHERE r.status = ANY ('{1,2}') AND (r.title ILIKE '%payroll%' ESCAPE '\' OR r.organization_name ILIKE '%payroll%' ESCAPE '\');
+                                                                        QUERY PLAN                                                                         
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=1936.28..1936.29 rows=1 width=4) (actual time=18.220..18.224 rows=1.00 loops=1)
+   Buffers: shared hit=1503
+   ->  Bitmap Heap Scan on requests r  (cost=181.24..1930.40 rows=2351 width=0) (actual time=2.452..17.920 rows=1959.00 loops=1)
+         Recheck Cond: (((title)::text ~~* '%payroll%'::text) OR ((organization_name)::text ~~* '%payroll%'::text))
+         Filter: (status = ANY ('{1,2}'::smallint[]))
+         Rows Removed by Filter: 1984
+         Heap Blocks: exact=1476
+         Buffers: shared hit=1503
+         ->  BitmapOr  (cost=181.24..181.24 rows=4638 width=0) (actual time=2.120..2.122 rows=0.00 loops=1)
+               Buffers: shared hit=27
+               ->  Bitmap Index Scan on ix_requests_title_trgm  (cost=0.00..99.56 rows=4635 width=0) (actual time=2.063..2.063 rows=3943.00 loops=1)
+                     Index Cond: ((title)::text ~~* '%payroll%'::text)
+                     Index Searches: 1
+                     Buffers: shared hit=16
+               ->  Bitmap Index Scan on ix_requests_organization_name_trgm  (cost=0.00..80.50 rows=3 width=0) (actual time=0.052..0.053 rows=0.00 loops=1)
+                     Index Cond: ((organization_name)::text ~~* '%payroll%'::text)
+                     Index Searches: 1
+                     Buffers: shared hit=11
+ Planning:
+   Buffers: shared hit=308
+ Planning Time: 3.615 ms
+ Execution Time: 18.549 ms
+(22 rows)
+
+## list_search_status_page  (median 16.718 ms; runs: 23.035 15.672 15.398 22.585 16.718)
+SELECT r.id, r.title, r.organization_name, r.status, r.priority, r.assigned_to, r.created_at, r.updated_at, r.version FROM requests AS r WHERE r.status = ANY ('{1,2}') AND (r.title ILIKE '%payroll%' ESCAPE '\' OR r.organization_name ILIKE '%payroll%' ESCAPE '\') ORDER BY r.title, r.id LIMIT 25 OFFSET 0;
+                                                                       QUERY PLAN                                                                        
+---------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..142.21 rows=25 width=94) (actual time=16.523..16.624 rows=25.00 loops=1)
+   Buffers: shared hit=4647
+   ->  Index Scan using ix_requests_title_id on requests r  (cost=0.42..13334.41 rows=2351 width=94) (actual time=16.520..16.617 rows=25.00 loops=1)
+         Filter: ((status = ANY ('{1,2}'::smallint[])) AND (((title)::text ~~* '%payroll%'::text) OR ((organization_name)::text ~~* '%payroll%'::text)))
+         Rows Removed by Filter: 4928
+         Index Searches: 1
+         Buffers: shared hit=4647
+ Planning:
+   Buffers: shared hit=357
+ Planning Time: 3.646 ms
+ Execution Time: 16.718 ms
+(11 rows)
+
+## list_broad_search_count  (median 100.869 ms; runs: 129.638 100.869 92.046 91.818 107.856)
+SELECT count(*)::int FROM requests AS r WHERE (r.title ILIKE '%for%' ESCAPE '\' OR r.organization_name ILIKE '%for%' ESCAPE '\');
+                                                                        QUERY PLAN                                                                         
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=2404.64..2404.65 rows=1 width=4) (actual time=107.494..107.497 rows=1.00 loops=1)
+   Buffers: shared hit=1625
+   ->  Bitmap Heap Scan on requests r  (cost=230.16..2332.29 rows=28941 width=0) (actual time=9.679..103.184 rows=33549.00 loops=1)
+         Recheck Cond: (((title)::text ~~* '%for%'::text) OR ((organization_name)::text ~~* '%for%'::text))
+         Heap Blocks: exact=1612
+         Buffers: shared hit=1625
+         ->  BitmapOr  (cost=230.16..230.16 rows=28942 width=0) (actual time=9.201..9.203 rows=0.00 loops=1)
+               Buffers: shared hit=13
+               ->  Bitmap Index Scan on ix_requests_title_trgm  (cost=0.00..198.75 rows=28939 width=0) (actual time=9.155..9.155 rows=33549.00 loops=1)
+                     Index Cond: ((title)::text ~~* '%for%'::text)
+                     Index Searches: 1
+                     Buffers: shared hit=10
+               ->  Bitmap Index Scan on ix_requests_organization_name_trgm  (cost=0.00..16.94 rows=3 width=0) (actual time=0.044..0.044 rows=0.00 loops=1)
+                     Index Cond: ((organization_name)::text ~~* '%for%'::text)
+                     Index Searches: 1
+                     Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=260
+ Planning Time: 5.151 ms
+ Execution Time: 107.856 ms
+(20 rows)
+
+## list_broad_search_page  (median 0.923 ms; runs: 0.923 0.990 0.878 1.043 0.866)
+SELECT r.id, r.title, r.organization_name, r.status, r.priority, r.assigned_to, r.created_at, r.updated_at, r.version FROM requests AS r WHERE (r.title ILIKE '%for%' ESCAPE '\' OR r.organization_name ILIKE '%for%' ESCAPE '\') ORDER BY r.created_at DESC, r.id DESC LIMIT 25 OFFSET 0;
+                                                                            QUERY PLAN                                                                            
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..9.75 rows=25 width=94) (actual time=0.109..0.797 rows=25.00 loops=1)
+   Buffers: shared hit=79
+   ->  Index Scan Backward using ix_requests_created_at_id on requests r  (cost=0.42..10807.42 rows=28941 width=94) (actual time=0.107..0.791 rows=25.00 loops=1)
+         Filter: (((title)::text ~~* '%for%'::text) OR ((organization_name)::text ~~* '%for%'::text))
+         Rows Removed by Filter: 51
+         Index Searches: 1
+         Buffers: shared hit=79
+ Planning:
+   Buffers: shared hit=322
+ Planning Time: 3.616 ms
+ Execution Time: 0.866 ms
+(11 rows)
+
+## list_organization_count  (median 1.355 ms; runs: 1.417 1.293 1.335 1.389 1.355)
+SELECT count(*)::int FROM requests AS r WHERE r.organization_name = 'Negev Foods Inc';
+                                                                                  QUERY PLAN                                                                                  
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=382.14..382.15 rows=1 width=4) (actual time=1.269..1.270 rows=1.00 loops=1)
+   Buffers: shared hit=26
+   ->  Index Only Scan using ix_requests_organization_name_created_at_id on requests r  (cost=0.42..374.91 rows=2890 width=0) (actual time=0.128..0.991 rows=2949.00 loops=1)
+         Index Cond: (organization_name = 'Negev Foods Inc'::text)
+         Heap Fetches: 0
+         Index Searches: 1
+         Buffers: shared hit=26
+ Planning:
+   Buffers: shared hit=258
+ Planning Time: 1.937 ms
+ Execution Time: 1.355 ms
+(11 rows)
+
+## list_organization_page  (median 0.308 ms; runs: 0.308 0.304 0.316 0.386 0.305)
+SELECT r.id, r.title, r.organization_name, r.status, r.priority, r.assigned_to, r.created_at, r.updated_at, r.version FROM requests AS r WHERE r.organization_name = 'Negev Foods Inc' ORDER BY r.created_at DESC, r.id DESC LIMIT 25 OFFSET 0;
+                                                                                    QUERY PLAN                                                                                    
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..55.40 rows=25 width=94) (actual time=0.084..0.268 rows=25.00 loops=1)
+   Buffers: shared hit=28
+   ->  Index Scan Backward using ix_requests_organization_name_created_at_id on requests r  (cost=0.42..6356.63 rows=2890 width=94) (actual time=0.082..0.262 rows=25.00 loops=1)
+         Index Cond: ((organization_name)::text = 'Negev Foods Inc'::text)
+         Index Searches: 1
+         Buffers: shared hit=28
+ Planning:
+   Buffers: shared hit=315
+ Planning Time: 2.109 ms
+ Execution Time: 0.305 ms
+(10 rows)
+
+## list_assignee_page  (median 0.372 ms; runs: 0.373 0.372 0.337 0.465 0.330)
+SELECT r.id, r.title, r.organization_name, r.status, r.priority, r.assigned_to, r.created_at, r.updated_at, r.version FROM requests AS r WHERE r.assigned_to = 'Yossi Mizrahi' ORDER BY r.created_at DESC, r.id DESC LIMIT 25 OFFSET 0;
+                                                                                 QUERY PLAN                                                                                 
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..23.69 rows=25 width=94) (actual time=0.092..0.293 rows=25.00 loops=1)
+   Buffers: shared hit=28
+   ->  Index Scan Backward using ix_requests_assigned_to_created_at_id on requests r  (cost=0.42..7025.28 rows=7547 width=94) (actual time=0.091..0.287 rows=25.00 loops=1)
+         Index Cond: ((assigned_to)::text = 'Yossi Mizrahi'::text)
+         Index Searches: 1
+         Buffers: shared hit=28
+ Planning:
+   Buffers: shared hit=308
+ Planning Time: 1.326 ms
+ Execution Time: 0.330 ms
+(10 rows)
+
+## list_sort_updated_page  (median 0.307 ms; runs: 0.328 0.307 0.319 0.271 0.273)
+SELECT r.id, r.title, r.organization_name, r.status, r.priority, r.assigned_to, r.created_at, r.updated_at, r.version FROM requests AS r ORDER BY r.updated_at DESC, r.id DESC LIMIT 25 OFFSET 0;
+                                                                            QUERY PLAN                                                                             
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..2.98 rows=25 width=94) (actual time=0.054..0.229 rows=25.00 loops=1)
+   Buffers: shared hit=28
+   ->  Index Scan Backward using ix_requests_updated_at_id on requests r  (cost=0.42..10263.14 rows=100000 width=94) (actual time=0.052..0.223 rows=25.00 loops=1)
+         Index Searches: 1
+         Buffers: shared hit=28
+ Planning:
+   Buffers: shared hit=303
+ Planning Time: 1.349 ms
+ Execution Time: 0.273 ms
+(9 rows)
+
+## list_sort_priority_page  (median 0.104 ms; runs: 0.106 0.103 0.104 0.106 0.097)
+SELECT r.id, r.title, r.organization_name, r.status, r.priority, r.assigned_to, r.created_at, r.updated_at, r.version FROM requests AS r ORDER BY r.priority DESC, r.id DESC LIMIT 25 OFFSET 0;
+                                                                           QUERY PLAN                                                                           
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.29..2.51 rows=25 width=94) (actual time=0.043..0.060 rows=25.00 loops=1)
+   Buffers: shared hit=5
+   ->  Index Scan Backward using ix_requests_priority_id on requests r  (cost=0.29..8878.89 rows=100000 width=94) (actual time=0.042..0.055 rows=25.00 loops=1)
+         Index Searches: 1
+         Buffers: shared hit=5
+ Planning:
+   Buffers: shared hit=302
+ Planning Time: 1.348 ms
+ Execution Time: 0.097 ms
+(9 rows)
+
+## list_sort_status_page  (median 24.943 ms; runs: 23.373 31.738 24.943 24.949 23.905)
+SELECT r.id, r.title, r.organization_name, r.status, r.priority, r.assigned_to, r.created_at, r.updated_at, r.version FROM requests AS r ORDER BY r.status, r.id LIMIT 25 OFFSET 0;
+                                                                                QUERY PLAN                                                                                 
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=3311.55..3314.35 rows=25 width=94) (actual time=23.844..23.851 rows=25.00 loops=1)
+   Buffers: shared hit=20218
+   ->  Incremental Sort  (cost=3311.55..14495.04 rows=100000 width=94) (actual time=23.842..23.845 rows=25.00 loops=1)
+         Sort Key: status, id
+         Presorted Key: status
+         Full-sort Groups: 1  Sort Method: top-N heapsort  Average Memory: 31kB  Peak Memory: 31kB
+         Pre-sorted Groups: 1  Sort Method: top-N heapsort  Average Memory: 29kB  Peak Memory: 29kB
+         Buffers: shared hit=20218
+         ->  Index Scan using ix_requests_status_created_at_id on requests r  (cost=0.42..10423.03 rows=100000 width=94) (actual time=0.039..18.996 rows=20088.00 loops=1)
+               Index Searches: 1
+               Buffers: shared hit=20208
+ Planning:
+   Buffers: shared hit=302
+ Planning Time: 1.274 ms
+ Execution Time: 23.905 ms
+(15 rows)
+
+## list_offset_50k  (median 44.597 ms; runs: 43.416 44.618 45.849 44.579 44.597)
+SELECT r.id, r.title, r.organization_name, r.status, r.priority, r.assigned_to, r.created_at, r.updated_at, r.version FROM requests AS r ORDER BY r.created_at DESC, r.id DESC LIMIT 25 OFFSET 49975;
+                                                                              QUERY PLAN                                                                               
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=5151.34..5153.92 rows=25 width=94) (actual time=44.507..44.529 rows=25.00 loops=1)
+   Buffers: shared hit=50228
+   ->  Index Scan Backward using ix_requests_created_at_id on requests r  (cost=0.42..10307.42 rows=100000 width=94) (actual time=0.054..40.680 rows=50000.00 loops=1)
+         Index Searches: 1
+         Buffers: shared hit=50228
+ Planning:
+   Buffers: shared hit=303
+ Planning Time: 1.595 ms
+ Execution Time: 44.597 ms
+(9 rows)
+
+## list_offset_100k  (median 84.755 ms; runs: 82.929 86.418 84.755 86.523 84.425)
+SELECT r.id, r.title, r.organization_name, r.status, r.priority, r.assigned_to, r.created_at, r.updated_at, r.version FROM requests AS r ORDER BY r.created_at DESC, r.id DESC LIMIT 25 OFFSET 99975;
+                                                                               QUERY PLAN                                                                               
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=10304.85..10307.42 rows=25 width=94) (actual time=84.357..84.378 rows=25.00 loops=1)
+   Buffers: shared hit=100462
+   ->  Index Scan Backward using ix_requests_created_at_id on requests r  (cost=0.42..10307.42 rows=100000 width=94) (actual time=0.050..77.614 rows=100000.00 loops=1)
+         Index Searches: 1
+         Buffers: shared hit=100462
+ Planning:
+   Buffers: shared hit=303
+ Planning Time: 1.356 ms
+ Execution Time: 84.425 ms
+(9 rows)
+
+## list_keyset_50k  (median 0.330 ms; runs: 0.326 0.343 0.323 0.330 0.347)
+SELECT r.id, r.title, r.organization_name, r.status, r.priority, r.assigned_to, r.created_at, r.updated_at, r.version FROM requests AS r WHERE (r.created_at, r.id) < (:'cursor_at'::timestamptz, :cursor_id) ORDER BY r.created_at DESC, r.id DESC LIMIT 25;
+                                                                           QUERY PLAN                                                                            
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..4.73 rows=25 width=94) (actual time=0.051..0.267 rows=25.00 loops=1)
+   Buffers: shared hit=29
+   ->  Index Scan Backward using ix_requests_created_at_id on requests r  (cost=0.42..8618.57 rows=50018 width=94) (actual time=0.050..0.261 rows=25.00 loops=1)
+         Index Cond: (ROW(created_at, id) < ROW('2025-11-29 06:00:07+00'::timestamp with time zone, 81108))
+         Index Searches: 1
+         Buffers: shared hit=29
+ Planning:
+   Buffers: shared hit=310
+ Planning Time: 1.382 ms
+ Execution Time: 0.347 ms
+(10 rows)
+
+## summary_by_status  (median 43.769 ms; runs: 53.713 41.829 43.769 41.880 44.292)
+SELECT r.status, count(*)::int FROM requests AS r GROUP BY r.status;
+                                                        QUERY PLAN                                                         
+---------------------------------------------------------------------------------------------------------------------------
+ HashAggregate  (cost=3168.00..3168.05 rows=4 width=6) (actual time=44.063..44.066 rows=4.00 loops=1)
+   Group Key: status
+   Batches: 1  Memory Usage: 32kB
+   Buffers: shared hit=1668
+   ->  Seq Scan on requests r  (cost=0.00..2668.00 rows=100000 width=2) (actual time=0.056..12.023 rows=100000.00 loops=1)
+         Buffers: shared hit=1668
+ Planning:
+   Buffers: shared hit=259
+ Planning Time: 1.095 ms
+ Execution Time: 44.292 ms
+(10 rows)
+
+## summary_open_by_priority  (median 36.485 ms; runs: 37.357 36.485 35.959 47.267 35.513)
+SELECT r.priority, count(*)::int FROM requests AS r WHERE r.status <> 4 GROUP BY r.priority;
+                                                       QUERY PLAN                                                        
+-------------------------------------------------------------------------------------------------------------------------
+ HashAggregate  (cost=3244.45..3244.49 rows=3 width=6) (actual time=35.370..35.373 rows=3.00 loops=1)
+   Group Key: priority
+   Batches: 1  Memory Usage: 32kB
+   Buffers: shared hit=1668
+   ->  Seq Scan on requests r  (cost=0.00..2918.00 rows=65290 width=2) (actual time=0.037..19.388 rows=64868.00 loops=1)
+         Filter: (status <> 4)
+         Rows Removed by Filter: 35132
+         Buffers: shared hit=1668
+ Planning:
+   Buffers: shared hit=269
+ Planning Time: 1.358 ms
+ Execution Time: 35.513 ms
+(12 rows)
+
+## summary_top_assignees  (median 39.491 ms; runs: 39.328 39.343 39.634 39.491 39.889)
+SELECT r.assigned_to, count(*)::int FROM requests AS r WHERE r.status <> 4 AND r.assigned_to IS NOT NULL GROUP BY r.assigned_to ORDER BY count(*)::int DESC, r.assigned_to LIMIT 10;
+                                                              QUERY PLAN                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=3213.72..3213.75 rows=10 width=16) (actual time=39.754..39.758 rows=10.00 loops=1)
+   Buffers: shared hit=1674
+   ->  Sort  (cost=3213.72..3213.82 rows=40 width=16) (actual time=39.752..39.754 rows=10.00 loops=1)
+         Sort Key: ((count(*))::integer) DESC, assigned_to
+         Sort Method: top-N heapsort  Memory: 25kB
+         Buffers: shared hit=1674
+         ->  HashAggregate  (cost=3212.36..3212.86 rows=40 width=16) (actual time=39.679..39.689 rows=40.00 loops=1)
+               Group Key: assigned_to
+               Batches: 1  Memory Usage: 32kB
+               Buffers: shared hit=1668
+               ->  Seq Scan on requests r  (cost=0.00..2918.00 rows=58872 width=12) (actual time=0.033..21.130 rows=58446.00 loops=1)
+                     Filter: ((assigned_to IS NOT NULL) AND (status <> 4))
+                     Rows Removed by Filter: 41554
+                     Buffers: shared hit=1668
+ Planning:
+   Buffers: shared hit=274
+ Planning Time: 1.407 ms
+ Execution Time: 39.889 ms
+(18 rows)
+
+## summary_org_dates_by_status  (median 3.141 ms; runs: 3.551 3.118 3.462 3.065 3.141)
+SELECT r.status, count(*)::int FROM requests AS r WHERE r.organization_name = 'Negev Foods Inc' AND r.created_at >= '2026-01-01 00:00:00+00' AND r.created_at < '2026-07-01 00:00:00+00' GROUP BY r.status;
+                                                                                                           QUERY PLAN                                                                                                           
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ HashAggregate  (cost=1359.60..1359.65 rows=4 width=6) (actual time=2.985..2.988 rows=4.00 loops=1)
+   Group Key: status
+   Batches: 1  Memory Usage: 32kB
+   Buffers: shared hit=606
+   ->  Bitmap Heap Scan on requests r  (cost=37.53..1356.03 rows=715 width=2) (actual time=0.464..2.733 rows=751.00 loops=1)
+         Recheck Cond: (((organization_name)::text = 'Negev Foods Inc'::text) AND (created_at >= '2026-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-07-01 00:00:00+00'::timestamp with time zone))
+         Heap Blocks: exact=598
+         Buffers: shared hit=606
+         ->  Bitmap Index Scan on ix_requests_organization_name_created_at_id  (cost=0.00..37.35 rows=715 width=0) (actual time=0.319..0.319 rows=751.00 loops=1)
+               Index Cond: (((organization_name)::text = 'Negev Foods Inc'::text) AND (created_at >= '2026-01-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-07-01 00:00:00+00'::timestamp with time zone))
+               Index Searches: 1
+               Buffers: shared hit=8
+ Planning:
+   Buffers: shared hit=316
+ Planning Time: 2.592 ms
+ Execution Time: 3.141 ms
+(16 rows)
+
+## history_one_request  (median 0.129 ms; runs: 0.126 0.129 0.129 0.127 0.129)
+SELECT h.id, h.previous_status, h.new_status, h.changed_at, h.changed_by FROM request_status_history AS h WHERE h.request_id = 54321 ORDER BY h.changed_at, h.id;
+                                                                                    QUERY PLAN                                                                                    
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using ix_request_status_history_request_id_changed_at_id on request_status_history h  (cost=0.42..13.74 rows=4 width=32) (actual time=0.050..0.053 rows=4.00 loops=1)
+   Index Cond: (request_id = 54321)
+   Index Searches: 1
+   Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=133
+ Planning Time: 0.781 ms
+ Execution Time: 0.129 ms
+(8 rows)
+
+## lookup_assignees  (median 50.057 ms; runs: 49.653 50.057 49.485 52.204 50.651)
+SELECT DISTINCT r.assigned_to FROM requests AS r WHERE r.assigned_to IS NOT NULL ORDER BY r.assigned_to;
+                                                           QUERY PLAN                                                           
+--------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=2894.89..2894.99 rows=40 width=12) (actual time=50.456..50.461 rows=40.00 loops=1)
+   Sort Key: assigned_to
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=1671
+   ->  HashAggregate  (cost=2893.43..2893.83 rows=40 width=12) (actual time=50.323..50.332 rows=40.00 loops=1)
+         Group Key: assigned_to
+         Batches: 1  Memory Usage: 32kB
+         Buffers: shared hit=1668
+         ->  Seq Scan on requests r  (cost=0.00..2668.00 rows=90170 width=12) (actual time=0.035..22.770 rows=90106.00 loops=1)
+               Filter: (assigned_to IS NOT NULL)
+               Rows Removed by Filter: 9894
+               Buffers: shared hit=1668
+ Planning:
+   Buffers: shared hit=253
+ Planning Time: 1.356 ms
+ Execution Time: 50.651 ms
+(16 rows)
+
+## lookup_organizations  (median 51.060 ms; runs: 51.060 51.044 51.645 52.299 50.740)
+SELECT DISTINCT r.organization_name FROM requests AS r ORDER BY r.organization_name;
+                                                            QUERY PLAN                                                            
+----------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=2933.34..2934.09 rows=300 width=21) (actual time=50.520..50.545 rows=300.00 loops=1)
+   Sort Key: organization_name
+   Sort Method: quicksort  Memory: 32kB
+   Buffers: shared hit=1671
+   ->  HashAggregate  (cost=2918.00..2921.00 rows=300 width=21) (actual time=49.694..49.745 rows=300.00 loops=1)
+         Group Key: organization_name
+         Batches: 1  Memory Usage: 56kB
+         Buffers: shared hit=1668
+         ->  Seq Scan on requests r  (cost=0.00..2668.00 rows=100000 width=21) (actual time=0.025..12.022 rows=100000.00 loops=1)
+               Buffers: shared hit=1668
+ Planning:
+   Buffers: shared hit=276
+ Planning Time: 1.179 ms
+ Execution Time: 50.740 ms
+(14 rows)
+
+## status_update_row  (median 2.343 ms; runs: 2.343 2.479 2.184 3.125 2.218)
+UPDATE requests SET status = 2, updated_at = now(), version = version + 1 WHERE id = 54321 AND version = (SELECT version FROM requests WHERE id = 54321);
+                                                                 QUERY PLAN                                                                 
+--------------------------------------------------------------------------------------------------------------------------------------------
+ Update on requests  (cost=8.60..16.63 rows=0 width=0) (actual time=2.102..2.103 rows=0.00 loops=1)
+   Buffers: shared hit=73
+   InitPlan 1
+     ->  Index Scan using pk_requests on requests requests_1  (cost=0.29..8.31 rows=1 width=4) (actual time=0.027..0.029 rows=1.00 loops=1)
+           Index Cond: (id = 54321)
+           Index Searches: 1
+           Buffers: shared hit=5
+   ->  Index Scan using pk_requests on requests  (cost=0.29..8.32 rows=1 width=20) (actual time=0.108..0.111 rows=1.00 loops=1)
+         Index Cond: (id = 54321)
+         Filter: (version = (InitPlan 1).col1)
+         Index Searches: 1
+         Buffers: shared hit=10
+ Planning:
+   Buffers: shared hit=279
+ Planning Time: 1.684 ms
+ Execution Time: 2.218 ms
+(16 rows)

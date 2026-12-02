@@ -4,7 +4,7 @@ using RequestsSystem.Core.Caching;
 namespace RequestsSystem.Core.Requests;
 
 /// <summary>Read use cases: validate input, then ask the reader. Keeps rules out of controllers.</summary>
-public sealed class RequestQueryService(IRequestReader reader, SummaryCache summaryCache)
+public sealed class RequestQueryService(IRequestReader reader, SummaryCache summaryCache, LookupCache lookupCache)
 {
     public const int TopAssignees = 10;
 
@@ -30,9 +30,13 @@ public sealed class RequestQueryService(IRequestReader reader, SummaryCache summ
             async ct => await reader.GetSummaryAsync(criteria, TopAssignees, ct), cancellationToken);
     }
 
-    public Task<IReadOnlyList<string>> GetAssigneesAsync(CancellationToken cancellationToken) =>
-        reader.GetAssigneesAsync(cancellationToken);
+    /// <summary>Cached (Q29): a full scan each time, for a list that does not change.</summary>
+    public async Task<IReadOnlyList<string>> GetAssigneesAsync(CancellationToken cancellationToken) =>
+        await lookupCache.GetOrCreateAsync(
+            LookupCache.AssigneesKey, async ct => await reader.GetAssigneesAsync(ct), cancellationToken);
 
-    public Task<IReadOnlyList<string>> GetOrganizationsAsync(CancellationToken cancellationToken) =>
-        reader.GetOrganizationsAsync(cancellationToken);
+    /// <summary>Cached (Q29), like <see cref="GetAssigneesAsync"/>.</summary>
+    public async Task<IReadOnlyList<string>> GetOrganizationsAsync(CancellationToken cancellationToken) =>
+        await lookupCache.GetOrCreateAsync(
+            LookupCache.OrganizationsKey, async ct => await reader.GetOrganizationsAsync(ct), cancellationToken);
 }

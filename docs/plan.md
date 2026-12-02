@@ -35,6 +35,7 @@ written inside each feature task, not in a separate task.
 | Aggregations | By status, open by priority, top 10 assignees by open; filterable; only unfiltered is cached | Q15 |
 | Concurrency column | Integer `version`; integer identity `id` | Q16 |
 | Cache | HybridCache + Redis (L2), local copy off for the summary key, 60 s expiry, DB fallback if Redis down | Q17, Q17a |
+| Lookups cache | Handler and organization lists cached 10 min (Redis + local copy), never removed | Q29 |
 | Performance | EXPLAIN (ANALYZE, BUFFERS) before/after indexes + timings; k6 optional | Q18 |
 | Work plan | This file, mirrored to GitHub Issues + Project board | Q19 |
 | UI | English LTR, `dir="auto"` on data; Angular Material; small bulk UI; CLI default test runner | Q20–Q22 |
@@ -70,7 +71,7 @@ from it. Tell me if any needs to become a question.
    losing concurrent UPDATE waits, re-checks `version` after the winner
    commits, matches 0 rows and returns 409.
 7. **Lookups**: `GET /api/lookups/assignees` and `/organizations` return
-   distinct values (served by an index scan). The seed uses about 40
+   distinct values. (T13 measured a sequential scan, not the index scan expected here: about 50 ms; see performance.md.) The seed uses about 40
    assignees and 300 organizations; Angular uses an autocomplete for
    organizations and a select for assignees.
 8. **Seed data**: 100,000 requests over 2 years before a fixed reference date
@@ -769,7 +770,7 @@ Tests:
   does not end the stream; filter change resets page. Lint passes (no
   HttpClient in components).
 
-**Status: done (2026-12-02), awaiting review.** Verified: `ng lint` clean
+**Status: done (2026-12-02), reviewed.** Verified: `ng lint` clean
 (including template accessibility rules), 17 Angular tests, production build
 (initial 307 kB, the page itself a 524 kB lazy chunk; within budget); Compose
 on 100,000 rows: nginx serves the app and a deep link with query parameters,
@@ -876,7 +877,7 @@ header. Changes:
 - Proof: specs for 409 handling and bulk result display; manual walkthrough
   in Compose (recorded only after you confirm it).
 
-**Status: done (2026-12-02), awaiting review.** New decisions before coding:
+**Status: done (2026-12-02), reviewed.** New decisions before coding:
 Q27 (bulk selection on the current page only, cleared on any query change
 and after a bulk change) and Q28 (offer every status at least one selected
 row can move to; warn how many cannot; send them anyway; the result shows
@@ -950,6 +951,40 @@ sabotage check (no reload after a conflict) made 2 dialog tests fail.
 - Proof: docs/performance.md with raw output, machine description, and only
   measured numbers.
 
+**Status: done (2026-12-02), awaiting review.** One decision after the
+measurements: Q29 (cache the lookups).
+
+- **Script:** `docs/performance/measure.sh` reproduces every number. It runs
+  23 queries (the SQL captured from PostgreSQL's log of what EF sends)
+  under `EXPLAIN (ANALYZE, BUFFERS)`, with and without the secondary
+  indexes. "Without" drops them inside a rolled-back transaction. It also
+  times 15 HTTP calls. Raw output is in `docs/performance/raw/`.
+- **Run:** started from `seed --reset`, and the seed was reset again after
+  the run, because the PATCH timing changes request 1.
+- **Indexes:** each secondary index was used by at least one measured
+  query, so none was dropped and there is no migration. The cost is
+  recorded: 59 MB of indexes on a 13 MB table, and an UPDATE takes 2.34 ms
+  with the indexes against 0.55 ms without.
+- **Bottlenecks measured:**
+  - COUNT(*) on every list call;
+  - deep OFFSET (page 4000: 84.8 ms, against 0.33 ms for keyset at
+    page 2000);
+  - the unfiltered aggregations (92.9 ms uncached, 3.6 ms from Redis);
+  - the lookups (a sequential scan, about 50 ms; plan §3 item 7 expected
+    an index scan and now carries a note);
+  - sort by status (no matching index).
+- **Improvements:** four are described in performance.md. Q29: offset
+  paging stays, keyset paging and capped counts are documented as the next
+  step, and the lookups are now cached.
+  - **Code:** `LookupCache` (HybridCache, 10 minutes, with the local copy,
+    nothing removes it), used by `RequestQueryService`.
+  - **Tests:** `LookupCacheRulesTests` (each lookup is loaded once, with
+    these options) and `LookupCacheTests` (a Redis entry with its TTL, read
+    by a second instance). Removing the cache made both fail.
+  - **Results:** backend tests 212/212, build, format. In Compose the
+    lookups went from 41.1 to 4.2 ms and from 40.6 to 3.3 ms (HTTP median).
+- **Not done:** k6 (optional under Q18).
+
 ### T14 · Docs and submission
 - README per §11 (incl. two decisions with alternatives: PostgreSQL vs SQL
   Server, partial vs all-or-nothing; one limitation: offset paging; one
@@ -1008,5 +1043,5 @@ sabotage check (no reload after a conflict) made 2 dialog tests fail.
 - HybridCache behaviour when Redis is down is unverified (T10 will test it).
 - ICU collation plus trigram index on the same column: to be confirmed in T4
   with EXPLAIN.
-- COUNT(*) on every list request may dominate list timings (T13 measures).
+- COUNT(*) on every list request may dominate list timings. T13 measured it: 21.5 ms unfiltered and 100.9 ms for a broad search, against under 1 ms for the page itself (docs/performance.md).
 - Angular 22 / .NET 10 package versions: pinned in T2 and reported.

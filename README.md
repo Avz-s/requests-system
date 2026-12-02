@@ -92,6 +92,11 @@ seconds. Filtered summaries are always computed by the database.
   disk, so it restarts empty.
 - **Limits:** if a removal fails while Redis is unreachable from one
   instance only, or after `seed --reset`, totals can be up to 60 seconds old.
+- **Filter lookups:** the handler and organization lists
+  (`/api/lookups/...`) are also cached, for 10 minutes, with an in-memory
+  copy per instance (Q29). Nothing in the app changes a name, so nothing
+  removes them. Each list costs a full scan, which took about 50 ms on
+  100,000 rows; see [docs/performance.md](docs/performance.md).
 
 ## Develop and test
 
@@ -115,4 +120,5 @@ npx ng serve   # dev server on :4200; /api goes to the API on :5080
 
 - [docs/plan.md](docs/plan.md): work plan, tasks, requirement mapping
 - [docs/questions.md](docs/questions.md): questions, decisions and assumptions
+- [docs/performance.md](docs/performance.md): measurements on 100,000 rows, indexes, bottlenecks
 - [docs/ai-usage.md](docs/ai-usage.md): how AI tools were used

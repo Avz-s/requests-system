@@ -5,7 +5,7 @@ using RequestsSystem.Core.Aggregations;
 namespace RequestsSystem.Core.Caching;
 
 /// <summary>
-/// The one cached value (Q15, Q17, Q17a): the unfiltered summary. It is the dashboard's first
+/// The cached summary (Q15, Q17, Q17a): the unfiltered one. It is the dashboard's first
 /// view and costs three aggregate queries over every request, while it changes only when a
 /// status changes. Stored in Redis (HybridCache L2) with the local in-memory copy turned off,
 /// so every API instance reads the same entry and one removal is seen by all of them.

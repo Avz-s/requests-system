@@ -36,6 +36,7 @@ internal static class CachingSetup
             options.InstanceName = configuration[InstanceNameSetting] ?? "requests:";
         });
         services.AddSingleton<SummaryCache>();
+        services.AddSingleton<LookupCache>();
         return services;
     }
 }

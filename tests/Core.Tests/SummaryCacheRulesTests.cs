@@ -24,7 +24,7 @@ public sealed class SummaryCacheRulesTests
     public async Task Unfiltered_summary_is_loaded_once_and_kept_in_the_shared_cache_only()
     {
         var reader = new FakeRequestReader();
-        var queries = new RequestQueryService(reader, new SummaryCache(_cache, NullLogger<SummaryCache>.Instance));
+        var queries = new RequestQueryService(reader, new SummaryCache(_cache, NullLogger<SummaryCache>.Instance), new LookupCache(_cache));
 
         await queries.GetSummaryAsync(new RequestFilterQuery(), CancellationToken.None);
         await queries.GetSummaryAsync(new RequestFilterQuery { Search = "  " }, CancellationToken.None); // blank = no filter
@@ -51,7 +51,7 @@ public sealed class SummaryCacheRulesTests
     public async Task Filtered_summary_always_comes_from_the_reader(RequestFilterQuery query)
     {
         var reader = new FakeRequestReader();
-        var queries = new RequestQueryService(reader, new SummaryCache(_cache, NullLogger<SummaryCache>.Instance));
+        var queries = new RequestQueryService(reader, new SummaryCache(_cache, NullLogger<SummaryCache>.Instance), new LookupCache(_cache));
 
         await queries.GetSummaryAsync(query, CancellationToken.None);
         await queries.GetSummaryAsync(query, CancellationToken.None);

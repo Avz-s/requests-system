@@ -1,0 +1,38 @@
+# Sizes after the run
+       table_name       |                     index_name                     |  size   
+------------------------+----------------------------------------------------+---------
+ request_status_history | ix_request_status_history_request_id_changed_at_id | 11 MB
+ request_status_history | pk_request_status_history                          | 6368 kB
+ requests               | ix_requests_title_trgm                             | 11 MB
+ requests               | ix_requests_title_id                               | 8824 kB
+ requests               | ix_requests_organization_name_trgm                 | 8672 kB
+ requests               | ix_requests_organization_name_created_at_id        | 7648 kB
+ requests               | ix_requests_assigned_to_created_at_id              | 6144 kB
+ requests               | ix_requests_status_created_at_id                   | 4944 kB
+ requests               | ix_requests_created_at_id                          | 4272 kB
+ requests               | ix_requests_updated_at_id                          | 4184 kB
+ requests               | ix_requests_priority_id                            | 2224 kB
+ requests               | pk_requests                                        | 2208 kB
+(12 rows)
+
+       table_name       | heap  | indexes | estimated_rows 
+------------------------+-------+---------+----------------
+ request_status_history | 19 MB | 17 MB   |         289234
+ requests               | 13 MB | 59 MB   |         100000
+(2 rows)
+
+                                                      version                                                       
+--------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+(1 row)
+
+ shared_buffers 
+----------------
+ 128MB
+(1 row)
+
+ work_mem 
+----------
+ 4MB
+(1 row)
+

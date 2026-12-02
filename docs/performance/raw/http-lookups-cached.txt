@@ -1,0 +1,6 @@
+# Lookups after Q29 (cached), curl time_total, 30 calls after 3 warm-ups. 2026-12-02T18:27:21Z
+GET lookups/organizations (cached)       200   median    4.2 ms   p95    5.6 ms   min    3.6 ms   max   33.4 ms
+GET lookups/assignees (cached)           200   median    3.3 ms   p95    5.4 ms   min    3.0 ms   max   18.4 ms
+# Redis keys and remaining TTL (s)
+requests:lookups:organizations:v1 596
+requests:lookups:assignees:v1 596
