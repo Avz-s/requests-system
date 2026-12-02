@@ -34,6 +34,27 @@ docker compose run --rm setup seed --reset
 Optional: copy `.env.example` to `.env` to change ports or credentials.
 Stop and remove data: `docker compose down --volumes`.
 
+## Changing status
+
+Status changes need an `X-User-Name` header (the name, percent-encoded as
+UTF-8, e.g. `encodeURIComponent(name)`); it is stored as `ChangedBy` in the
+history. This is not authentication.
+
+- `PATCH /api/requests/{id}/status` with `{ "newStatus", "expectedVersion" }`:
+  200 with the updated request; 404 if it does not exist; 409 if someone
+  changed it since you read it (nothing is written; the answer has the current
+  version and status); 422 if the transition is not allowed.
+- `POST /api/requests/bulk-status` with `{ "newStatus", "items": [{ "id",
+  "expectedVersion" }] }`, 1 to 100 distinct ids. Partial success: each item
+  is checked and saved on its own, exactly like a single change, so one
+  failing item does not block the others. The answer is 200 with totals and
+  one outcome per item (`Updated`, `NotFound`, `Conflict`,
+  `InvalidTransition`) in the order sent. An invalid body is 400 and changes
+  nothing.
+
+Allowed transitions: New → InProgress; InProgress → Waiting or Completed;
+Waiting → InProgress. Completed is final.
+
 ## Develop and test
 
 Requires the .NET 10 SDK, Node.js 22 and Docker (integration tests start

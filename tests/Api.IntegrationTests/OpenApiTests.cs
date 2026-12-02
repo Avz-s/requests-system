@@ -20,6 +20,8 @@ public sealed class OpenApiTests(TestAppFactory factory)
         Assert.Contains("/api/requests", paths);
         Assert.Contains("/api/requests/{id}", paths);
         Assert.Contains("/api/requests/{id}/history", paths);
+        Assert.Contains("/api/requests/{id}/status", paths);
+        Assert.Contains("/api/requests/bulk-status", paths);
         Assert.Contains("/api/requests/aggregations", paths);
         Assert.Contains("/api/lookups/assignees", paths);
         Assert.Contains("/api/lookups/organizations", paths);

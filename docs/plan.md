@@ -639,6 +639,57 @@ Tests:
   with correct totals and history only for updated items; empty / 101 items /
   duplicate ids → 400).
 
+**Status: done (2026-12-02), reviewed.** Verified: Windows build
+(0 warnings), format check, 189 backend tests in WSL; BulkStatusTests passed
+5 more runs in a row; disabling the duplicate-id check made one unit and one
+integration test fail (then restored); Compose run through nginx on 100,000
+rows (mixed call → 1/1/1/1 with 200, repeat → first item now a conflict,
+duplicate ids and missing header → 400, Hebrew name in history, OpenAPI
+lists the path, logs carry counts only).
+
+API contract: `POST /api/requests/bulk-status`, body `{ newStatus, items:
+[{ id, expectedVersion }] }`, header `X-User-Name` (as in T8).
+- 200 whenever the body is valid, even if no item changed (partial success,
+  Q03; 200 rather than 207 Multi-Status, confirmed by you in review): `{ total, updated, notFound, conflicts, invalidTransitions, items }`.
+  `items` keeps the order sent; each is `{ requestId, kind, request,
+  allowedTargets }` where `kind` is Updated / NotFound / Conflict /
+  InvalidTransition and `request` is the request as it is now (after the
+  change, or the current state that blocked it; null for NotFound).
+- 400 `validation_failed`, nothing read or written: missing/invalid header
+  or newStatus; 0 or more than 100 items; a repeated id (`items`); a missing
+  or invalid id or expectedVersion (`items[i].id`, `items[i].expectedVersion`).
+
+What was built:
+- Core `StatusChanges/`: `BulkStatusRequest`, `BulkStatusItem` (nullable
+  fields so a missing one is a 400), `BulkStatusResultDto` (totals + the
+  existing `StatusChangeOutcome` per item). `StatusChangeService` gained
+  `ChangeStatusBulkAsync`: validate the whole body, then call the same
+  private `ApplyAsync` as the single change for each item, in order. Each
+  item therefore gets the same checks and its own transaction; one failure
+  does not stop or undo the others. Validation helpers are now shared by
+  single and bulk.
+- Api: `POST bulk-status` action (HTTP only) and a log line with counts.
+- Deviation from the file tree: no `BulkStatusCommand` or
+  `BulkStatusValidator`; the service takes the body and the user name, and
+  validates like the single change does. Fewer files, same rules.
+  Confirmed by you in review.
+- Items run one after another, not in parallel: a scope has one DbContext,
+  and 100 short updates are fast. If the client cancels midway, items already
+  committed stay committed (each is its own transaction, per Q03).
+
+Tests:
+- Core.Tests `BulkStatusChangeTests`: five mixed items (final status,
+  allowed, missing, stale, lost race) give outcomes in order, correct totals,
+  and only two writes; 12 invalid bodies → ValidationException with no read
+  or write; exactly 100 items accepted. The fakes moved to `Fakes/` and are
+  shared with `StatusChangeServiceTests`.
+- `BulkStatusTests`: mixed call (Hebrew name stored, one history row, others
+  unchanged, wire format, counts logged without the name); 100 items all
+  updated; 10 invalid inputs → 400 with the right field and nothing written;
+  bulk racing a single PATCH on the same request 10 times → exactly one
+  winner and one history row each time.
+- `OpenApiTests` now also checks the status and bulk paths.
+
 ### T10 · Summary cache with Redis
 - SummaryCache via HybridCache: 60 s expiry, local copy off for this key,
   removal after a successful commit (single, or once per bulk batch).

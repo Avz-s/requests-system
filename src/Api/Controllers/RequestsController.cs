@@ -63,6 +63,31 @@ public sealed partial class RequestsController(
         return this.ToActionResult(outcome);
     }
 
+    /// <summary>
+    /// Change up to 100 requests to one status, each with the version you last read. Partial
+    /// success: every item is applied on its own, and the answer is 200 with an outcome per item
+    /// (Updated, NotFound, Conflict, InvalidTransition) plus totals. An invalid body is 400 and
+    /// changes nothing. Requires the X-User-Name header (percent-encoded UTF-8).
+    /// </summary>
+    [HttpPost("bulk-status")]
+    [Consumes("application/json")]
+    [ProducesResponseType<BulkStatusResultDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<HttpValidationProblemDetails>(StatusCodes.Status400BadRequest, "application/problem+json")]
+    public async Task<ActionResult<BulkStatusResultDto>> ChangeStatusBulk(
+        [FromHeader(Name = HeaderCurrentUser.HeaderName)] string? userName,
+        [FromBody] BulkStatusRequest body,
+        CancellationToken cancellationToken)
+    {
+        _ = userName; // for OpenAPI only, as above
+        var result = await statusChanges.ChangeStatusBulkAsync(body, currentUser.Name, cancellationToken);
+        LogBulkOutcome(logger, result.Total, result.Updated, result.NotFound, result.Conflicts, result.InvalidTransitions);
+        return Ok(result);
+    }
+
     [LoggerMessage(Level = LogLevel.Information, Message = "Status change for request {RequestId}: {Outcome}")]
     private static partial void LogOutcome(ILogger logger, int requestId, StatusChangeOutcomeKind outcome);
+
+    [LoggerMessage(Level = LogLevel.Information,
+        Message = "Bulk status change of {Total} requests: {Updated} updated, {NotFound} not found, {Conflicts} conflicts, {InvalidTransitions} invalid transitions")]
+    private static partial void LogBulkOutcome(ILogger logger, int total, int updated, int notFound, int conflicts, int invalidTransitions);
 }
