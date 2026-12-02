@@ -1,0 +1,97 @@
+<form #form class="filters" [class.expanded]="expanded()" role="search" aria-label="Search and filter requests"
+  (submit)="$event.preventDefault()">
+  <div class="group find">
+    <mat-form-field class="search" subscriptSizing="dynamic">
+      <mat-label>Search title or organization</mat-label>
+      <input matInput type="search" dir="auto" [value]="searchText()" [attr.maxlength]="searchMax"
+        (input)="searchChange.emit($any($event.target).value)" />
+      @if (searchTooShort()) {
+        <mat-hint>Type at least {{ searchMin }} characters.</mat-hint>
+      }
+    </mat-form-field>
+
+    <button mat-stroked-button type="button" class="more-toggle" aria-controls="more-filters"
+      [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">
+      {{ expanded() ? 'Hide filters' : 'Filters' }}{{ activeCount() ? ' (' + activeCount() + ')' : '' }}
+    </button>
+  </div>
+
+  <div id="more-filters" class="more">
+    <div class="group">
+      <mat-form-field class="organization" subscriptSizing="dynamic">
+        <mat-label>Organization</mat-label>
+        <input matInput type="search" dir="auto" [value]="organizationText()" [matAutocomplete]="organizationList"
+          (input)="onOrganizationInput($any($event.target).value)" (keydown.enter)="commitOrganization($event)"
+          (blur)="commitOrganization()" />
+        <mat-autocomplete #organizationList="matAutocomplete" (optionSelected)="onOrganizationSelected($event)">
+          @for (name of organizationOptions(); track name) {
+            <mat-option [value]="name"><span dir="auto">{{ name }}</span></mat-option>
+          }
+        </mat-autocomplete>
+        @if (organizationPending()) {
+          <mat-hint class="pending">{{ organizationMatch() ? 'Not applied yet: press Enter.' : 'Not applied: pick a name from the list.' }}</mat-hint>
+        }
+      </mat-form-field>
+
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Status</mat-label>
+        <mat-select multiple [value]="query().status" (selectionChange)="filtersChange.emit({ status: $event.value })">
+          @for (status of statuses; track status) {
+            <mat-option [value]="status">{{ statusLabel(status) }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Priority</mat-label>
+        <mat-select multiple [value]="query().priority" (selectionChange)="filtersChange.emit({ priority: $event.value })">
+          @for (priority of priorities; track priority) {
+            <mat-option [value]="priority">{{ priority }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field class="handler" subscriptSizing="dynamic">
+        <mat-label>Handler</mat-label>
+        <mat-select [value]="assigneeValue()" (selectionChange)="onAssignee($event)">
+          <mat-option [value]="null">Any handler</mat-option>
+          <mat-option [value]="unassigned">Unassigned</mat-option>
+          @for (name of assignees(); track name) {
+            <mat-option [value]="name"><span dir="auto">{{ name }}</span></mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <div class="group dates">
+      <mat-form-field class="date-field" subscriptSizing="dynamic">
+        <mat-label>Date</mat-label>
+        <mat-select [value]="query().dateField" (selectionChange)="onDateField($event)">
+          <mat-option value="createdAt">Created</mat-option>
+          <mat-option value="updatedAt">Updated</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field class="range" subscriptSizing="dynamic">
+        <mat-label>Between (UTC)</mat-label>
+        <mat-date-range-input [rangePicker]="rangePicker">
+          <input matStartDate placeholder="From" [value]="fromDate()" (dateChange)="onFrom($event)" />
+          <input matEndDate placeholder="To" [value]="toDate()" (dateChange)="onTo($event)" />
+        </mat-date-range-input>
+        <mat-datepicker-toggle matIconSuffix [for]="rangePicker" />
+        <mat-date-range-picker #rangePicker />
+        @if (dateError(); as error) {
+          <mat-hint class="pending" role="alert">{{ error }}</mat-hint>
+        } @else {
+          <mat-hint>Both days included.</mat-hint>
+        }
+      </mat-form-field>
+
+      <button mat-stroked-button type="button" class="clear" [disabled]="!filtered()" (click)="onClear()">Clear filters</button>
+    </div>
+  </div>
+
+  @if (lookupsFailed()) {
+    <p class="lookup-error" role="status">The handler and organization lists could not be loaded. Reload the page to try again.</p>
+  }
+</form>

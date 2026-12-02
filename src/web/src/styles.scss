@@ -1,1 +1,81 @@
-/* You can add global styles to this file, and also import other style files */
+@use '@angular/material' as mat;
+
+// Angular Material (Q22), light theme, system font: nothing is loaded from the internet.
+html {
+  color-scheme: light;
+  @include mat.theme((
+    color: (
+      primary: mat.$azure-palette,
+      tertiary: mat.$blue-palette,
+    ),
+    typography: (
+      plain-family: (system-ui, 'Segoe UI', Roboto, Arial, sans-serif),
+      brand-family: (system-ui, 'Segoe UI', Roboto, Arial, sans-serif),
+    ),
+    density: -2,
+  ));
+}
+
+// Material hides the label of a filled form field at density -2 or lower, so the filter
+// fields use -1 to keep their labels; the table and paginator stay compact at -2.
+app-filter-bar {
+  @include mat.theme((
+    density: -1,
+  ));
+}
+
+html,
+body {
+  height: 100%;
+}
+
+// The one error pattern (summary and table): message, then Retry.
+.error-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+
+  p {
+    margin: 0;
+  }
+}
+
+// One colour per status, used as a small dot next to the status name (the name carries the
+// meaning; the dot helps scanning). Each has at least 3:1 contrast on the light surfaces.
+[data-status='New'] { --status-color: #2563eb; }
+[data-status='InProgress'] { --status-color: #b45309; }
+[data-status='Waiting'] { --status-color: #7c3aed; }
+[data-status='Completed'] { --status-color: #6b7280; }
+
+// Sortable column headers show a faint arrow at rest, so they differ from the others before hover.
+.mat-sort-header .mat-sort-header-arrow {
+  opacity: 0.3;
+}
+
+// Text for screen readers only.
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+::selection {
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+}
+
+body {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+  background: var(--mat-sys-surface-container-lowest);
+  color: var(--mat-sys-on-surface);
+}

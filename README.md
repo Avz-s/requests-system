@@ -34,6 +34,17 @@ docker compose run --rm setup seed --reset
 Optional: copy `.env.example` to `.env` to change ports or credentials.
 Stop and remove data: `docker compose down --volumes`.
 
+## Using the app
+
+http://localhost:8080 shows the requests with a summary at the top. Search
+(title or organization, at least 3 characters), filters, sorting and paging
+all run on the server; the page only ever holds one page of rows. The
+current view is kept in the URL, so it can be bookmarked or shared, and the
+back button works. Dates are shown and filtered in UTC; both days of the
+date range are included. Selecting a count in the summary (a status, Open,
+or under "Show details" a priority or handler) filters the table by it;
+"Open" means New, In progress or Waiting.
+
 ## Changing status
 
 Status changes need an `X-User-Name` header (the name, percent-encoded as
@@ -89,6 +100,7 @@ npm ci
 npx ng lint
 npx ng test --watch=false
 npx ng build
+npx ng serve   # dev server on :4200; /api goes to the API on :5080
 ```
 
 ## Project documents

@@ -1,0 +1,101 @@
+// One row on a wide screen. When space runs out, whole groups wrap (the date field and its range
+// never split), and on a phone everything but the search folds behind the "Filters" button.
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.more {
+  display: contents;
+}
+
+.group {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.find {
+  flex: 1 1 200px;
+}
+
+.search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+mat-form-field {
+  width: 130px;
+}
+
+.organization {
+  width: 200px;
+}
+
+.handler {
+  width: 150px;
+}
+
+.date-field {
+  width: 110px;
+}
+
+.range {
+  width: 240px;
+}
+
+.clear {
+  // Line up with the 48 px fields (density -1).
+  margin-top: 6px;
+}
+
+.pending {
+  color: var(--mat-sys-error);
+}
+
+.more-toggle {
+  display: none;
+  margin-top: 6px;
+}
+
+.lookup-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-small);
+}
+
+@media (max-width: 600px) {
+  .more-toggle {
+    display: inline-flex;
+  }
+
+  .more {
+    display: none;
+    flex-basis: 100%;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .expanded .more {
+    display: flex;
+  }
+
+  .group {
+    flex-wrap: wrap;
+  }
+
+  .group mat-form-field,
+  .organization,
+  .range {
+    flex: 1 1 140px;
+    width: auto;
+  }
+
+  .clear {
+    align-self: flex-start;
+  }
+}

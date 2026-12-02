@@ -1,0 +1,186 @@
+.summary {
+  background: var(--mat-sys-surface-container-low);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+  padding: 8px 16px 12px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+h2 {
+  font: var(--mat-sys-title-small);
+  margin: 0;
+}
+
+.scope {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.progress {
+  height: 4px;
+  margin: 4px 0;
+}
+
+.error-banner {
+  margin-bottom: 8px;
+}
+
+.stale {
+  opacity: 0.6;
+}
+
+// One row of figures; it keeps its height before the first answer (dashes), so nothing jumps.
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 96px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--mat-sys-on-surface);
+  font: inherit;
+  text-align: start;
+}
+
+button.figure,
+.rows button {
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+
+  &:hover:not(:disabled) {
+    background: var(--mat-sys-surface-container-high);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+}
+
+.value {
+  font: var(--mat-sys-title-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.headline .value {
+  font: var(--mat-sys-title-large);
+  font-weight: 600;
+}
+
+.divider {
+  width: 1px;
+  margin: 6px 8px;
+  background: var(--mat-sys-outline-variant);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--status-color);
+}
+
+.note {
+  margin: 4px 12px 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.details {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr);
+  gap: 12px 32px;
+  margin-top: 12px;
+  padding: 12px 12px 0;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+h3 {
+  font: var(--mat-sys-title-small);
+  margin: 0 0 4px;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  button {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--mat-sys-on-surface);
+    font: var(--mat-sys-body-medium);
+    text-align: start;
+  }
+}
+
+.handlers .rows {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(5, auto);
+  column-gap: 24px;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
+.none {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+@media (max-width: 720px) {
+  .details {
+    grid-template-columns: 1fr;
+  }
+
+  .handlers .rows {
+    grid-auto-flow: row;
+    grid-template-rows: none;
+  }
+
+  .divider {
+    display: none;
+  }
+}

@@ -1,0 +1,114 @@
+<section class="table-section" aria-labelledby="results-count" [attr.aria-busy]="state().loading">
+  <div class="toolbar">
+    <!-- Announced after each load, so screen-reader users hear the new result. -->
+    <p id="results-count" class="count" role="status">
+      @if (data(); as result) {
+        <strong>{{ result.totalCount | number }}</strong> {{ result.totalCount === 1 ? 'request' : 'requests' }}{{ result.totalCount > 0 ? ',' : '' }}
+        @if (result.totalCount > 0) { <span class="muted">{{ sortText() }}</span> }
+        <span class="visually-hidden">. Page {{ query().page | number }} of {{ totalPages() | number }}.</span>
+      } @else if (!state().error) {
+        Loading requests…
+      }
+    </p>
+  </div>
+
+  <div class="progress">
+    @if (state().loading) {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading requests" />
+    }
+  </div>
+
+  @if (state().error; as error) {
+    <div class="error-banner" role="alert">
+      <p>Could not load the requests. {{ error }}{{ data() ? ' The rows below are from before.' : '' }}</p>
+      <button mat-stroked-button type="button" (click)="retry.emit()">Retry</button>
+    </div>
+  }
+
+  @if (isEmpty()) {
+    <div class="message">
+      @if (query().search; as search) {
+        <p>No requests match “<span dir="auto">{{ search }}</span>”{{ searchWithOtherFilters() ? ' with these filters' : '' }}.</p>
+      } @else {
+        <p>{{ filtered() ? 'No requests match these filters.' : 'There are no requests yet.' }}</p>
+      }
+      <div class="actions">
+        @if (searchWithOtherFilters()) {
+          <button mat-stroked-button type="button" (click)="clearSearch.emit()">Clear search</button>
+        }
+        @if (filtered()) {
+          <button mat-stroked-button type="button" (click)="clearFilters.emit()">Clear filters</button>
+        }
+      </div>
+    </div>
+  } @else if (pastEnd()) {
+    <div class="message">
+      <p>This page is past the last result.</p>
+      <button mat-stroked-button type="button" (click)="pageChange.emit({ page: 1, pageSize: query().pageSize })">Go to the first page</button>
+    </div>
+  } @else if (data()) {
+    <div class="scroll" [class.stale]="state().loading || state().error">
+      <table mat-table [dataSource]="rows()" matSort matSortDisableClear [matSortActive]="query().sortBy"
+        [matSortDirection]="query().sortDir" (matSortChange)="onSort($event)">
+        <ng-container matColumnDef="id" sticky>
+          <th mat-header-cell *matHeaderCellDef>ID</th>
+          <td mat-cell *matCellDef="let row" class="number">{{ row.id }}</td>
+        </ng-container>
+        <ng-container matColumnDef="title" sticky>
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Title</th>
+          <td mat-cell *matCellDef="let row" class="title"><span class="text" dir="auto">{{ row.title }}</span></td>
+        </ng-container>
+        <ng-container matColumnDef="organizationName">
+          <th mat-header-cell *matHeaderCellDef>Organization</th>
+          <td mat-cell *matCellDef="let row" class="organization">
+            <span class="text clip" dir="auto" [attr.title]="row.organizationName">{{ row.organizationName }}</span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+          <td mat-cell *matCellDef="let row">
+            <span class="status" [attr.data-status]="row.status"><span class="dot"></span>{{ statusLabel(row.status) }}</span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="priority">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Priority</th>
+          <td mat-cell *matCellDef="let row"><span class="priority" [class.high]="row.priority === 'High'">{{ row.priority }}</span></td>
+        </ng-container>
+        <ng-container matColumnDef="assignedTo">
+          <th mat-header-cell *matHeaderCellDef>Handler</th>
+          <td mat-cell *matCellDef="let row" class="handler">
+            @if (row.assignedTo) {
+              <span class="text clip" dir="auto" [attr.title]="row.assignedTo">{{ row.assignedTo }}</span>
+            } @else {
+              <span class="muted">Unassigned</span>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="createdAt">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Created (UTC)</th>
+          <td mat-cell *matCellDef="let row" class="date">{{ row.createdAt | date: 'yyyy-MM-dd HH:mm' : 'UTC' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="updatedAt">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Updated (UTC)</th>
+          <td mat-cell *matCellDef="let row" class="date">{{ row.updatedAt | date: 'yyyy-MM-dd HH:mm' : 'UTC' }}</td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    </div>
+  }
+
+  @if (data() && total() > 0) {
+    <div class="footer">
+      <label class="jump">
+        Page
+        <input #pageInput type="number" min="1" [max]="totalPages()" [value]="query().page"
+          (keydown.enter)="jumpTo(pageInput)" (blur)="jumpTo(pageInput)" />
+        of {{ totalPages() | number }}
+      </label>
+      <mat-paginator [length]="total()" [pageIndex]="query().page - 1" [pageSize]="query().pageSize"
+        [pageSizeOptions]="pageSizes" [showFirstLastButtons]="true" (page)="onPage($event)" aria-label="Pages" />
+    </div>
+  }
+</section>

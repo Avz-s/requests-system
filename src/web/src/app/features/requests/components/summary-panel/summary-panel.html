@@ -1,0 +1,76 @@
+<section class="summary" aria-labelledby="summary-title" [attr.aria-busy]="state().loading">
+  <header>
+    <h2 id="summary-title">Summary <span class="scope">{{ filtered() ? 'for the current filters' : 'of all requests' }}</span></h2>
+    <button mat-button type="button" aria-controls="summary-details" [attr.aria-expanded]="showDetails()"
+      (click)="toggleDetails()">{{ showDetails() ? 'Hide details' : 'Show details' }}</button>
+  </header>
+
+  <div class="progress">
+    @if (state().loading) {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading summary" />
+    }
+  </div>
+
+  @if (state().error; as error) {
+    <div class="error-banner" role="alert">
+      <p>Could not load the summary. {{ error }}</p>
+      <button mat-stroked-button type="button" (click)="retry.emit()">Retry</button>
+    </div>
+  }
+
+  <div class="strip" [class.stale]="state().loading || state().error">
+    <div class="figure headline">
+      <span class="label">Total</span>
+      <span class="value">{{ summary() ? (summary()!.total | number) : '–' }}</span>
+    </div>
+    <button type="button" class="figure headline" [disabled]="!summary()" (click)="showOpen()"
+      [attr.aria-label]="'Show open requests: ' + (openTotal() | number)">
+      <span class="label">Open</span>
+      <span class="value">{{ summary() ? (openTotal() | number) : '–' }}</span>
+    </button>
+    <span class="divider" aria-hidden="true"></span>
+    @for (item of statuses(); track item.status) {
+      <button type="button" class="figure" [disabled]="!summary()" (click)="showStatus(item.status)"
+        [attr.aria-label]="'Show ' + statusLabel(item.status) + ' requests: ' + (item.count | number)">
+        <span class="label"><span class="dot" [attr.data-status]="item.status"></span>{{ statusLabel(item.status) }}</span>
+        <span class="value">{{ summary() ? (item.count | number) : '–' }}</span>
+      </button>
+    }
+  </div>
+  <p class="note">Open means New, In progress or Waiting. Select a count to show those requests.</p>
+
+  @if (showDetails()) {
+    <div id="summary-details" class="details" [class.stale]="state().loading || state().error">
+      <div class="group">
+        <h3>Open by priority</h3>
+        <ul class="rows">
+          @for (item of summary()?.openByPriority ?? []; track item.priority) {
+            <li>
+              <button type="button" (click)="showOpenPriority(item.priority)"
+                [attr.aria-label]="'Show open ' + item.priority + ' priority requests: ' + (item.count | number)">
+                <span>{{ item.priority }}</span><span class="count">{{ item.count | number }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      </div>
+      <div class="group handlers">
+        <h3>Top handlers by open requests</h3>
+        @if (summary() && summary()!.topAssigneesByOpen.length === 0) {
+          <p class="none">No open requests with a handler.</p>
+        } @else {
+          <ol class="rows">
+            @for (item of summary()?.topAssigneesByOpen ?? []; track item.assignedTo) {
+              <li>
+                <button type="button" (click)="showOpenFor(item.assignedTo)"
+                  [attr.aria-label]="'Show open requests of ' + item.assignedTo + ': ' + (item.openCount | number)">
+                  <span dir="auto" class="name">{{ item.assignedTo }}</span><span class="count">{{ item.openCount | number }}</span>
+                </button>
+              </li>
+            }
+          </ol>
+        }
+      </div>
+    </div>
+  }
+</section>

@@ -112,4 +112,5 @@ Add the real commands here once they exist and have been run:
   <Name> --project src/Infrastructure --output-dir Persistence/Migrations`
   (Compose `setup` applies migrations automatically)
 - Angular build, lint and tests (in `src/web`): `npx ng lint`;
-  `npx ng test --watch=false`; `npx ng build`
+  `npx ng test --watch=false`; `npx ng build`; dev server `npx ng serve`
+  (proxies /api to the API on :5080, e.g. the Compose API)

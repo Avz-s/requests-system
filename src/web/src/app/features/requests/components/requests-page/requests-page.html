@@ -1,0 +1,24 @@
+<app-summary-panel [state]="store.summary()" [filtered]="filtered()" (retry)="store.reload()"
+  (applyFilter)="store.setFilters($event)" />
+
+<app-filter-bar
+  [query]="store.query()"
+  [searchText]="store.searchText()"
+  [assignees]="store.assignees().names"
+  [organizations]="store.organizations().names"
+  [lookupsFailed]="store.lookupsFailed()"
+  [filtered]="filtered()"
+  [clearCount]="store.clearCount()"
+  (searchChange)="store.setSearch($event)"
+  (filtersChange)="store.setFilters($event)"
+  (clear)="store.clearFilters()" />
+
+<app-request-table
+  [state]="store.list()"
+  [query]="store.query()"
+  [filtered]="filtered()"
+  (sortChange)="store.setSort($event.sortBy, $event.sortDir)"
+  (pageChange)="store.setPage($event.page, $event.pageSize)"
+  (retry)="store.reload()"
+  (clearFilters)="store.clearFilters()"
+  (clearSearch)="store.clearSearch()" />

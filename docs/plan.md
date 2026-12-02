@@ -769,6 +769,105 @@ Tests:
   does not end the stream; filter change resets page. Lint passes (no
   HttpClient in components).
 
+**Status: done (2026-12-02), awaiting review.** Verified: `ng lint` clean
+(including template accessibility rules), 17 Angular tests, production build
+(initial 307 kB, the page itself a 524 kB lazy chunk; within budget); Compose
+on 100,000 rows: nginx serves the app and a deep link with query parameters,
+and every API call the UI makes returns 200 through nginx (list with repeated
+status, priority, paging and sorting; Hebrew search, 3,328 matches; unassigned
++ updatedAt range; summary unfiltered and filtered; both lookups).
+**Not verified by me:** how the page looks and behaves in a browser. I have
+no browser here; the walkthrough is yours (and recorded only after you
+confirm it).
+
+What was built (`src/web/src/app`):
+- `features/requests/models/`: `request.ts` (types, status labels),
+  `summary.ts`, `request-query.ts` (query type; URL ⇄ query parsing that
+  falls back to defaults for invalid values; only non-default values go to
+  the URL and the API).
+- `api/requests-api.service.ts`: the only file using HttpClient (list,
+  summary, lookups).
+- `state/requests-store.ts`: URL query parameters are the source of truth
+  (back button, reload and shared links work); search waits for a 300 ms
+  pause, and 1–2 characters are ignored (Q12) with a hint; other filters
+  apply at once; any filter, search or sort change goes to page 1;
+  `switchMap` + `catchError` inside; previous data stays visible (dimmed)
+  while the next page loads; the summary reloads only when filters change;
+  `reload()` for retry (and for T12 after changes).
+- Components: `requests-page` (container, provides the store), `filter-bar`
+  (search, status, priority, handler incl. "Unassigned", organization
+  autocomplete over the lookup list, date field and From/To pickers, clear),
+  `request-table` (Material table, server-side sort and paginator 25/50/100,
+  loading / empty / error with retry / past-the-end page), `summary-panel`
+  (the three summaries, "for the current filters" or "of all requests").
+- `core/problem-details.ts`: one readable message from an API error.
+- Material theme with the system font (nothing loaded from the internet);
+  `dir="auto"` on titles, organizations and names (Q20); dates shown in UTC.
+- Dev only: `proxy.conf.json` so `ng serve` reaches the API on :5080.
+
+Choices inside the decided rules:
+- The "To" date picker shows the last included day; the store sends the
+  next day as the exclusive `dateTo` (Q11a). Both pickers are labelled UTC.
+- Organization filter: autocomplete from the lookup list; the filter
+  applies when a name is chosen (exact match, Q05) and clears when the box
+  is emptied.
+
+Deviations from the file tree: component files use the Angular 22 naming
+(`request-table.ts`, not `request-table.component.ts`). The user-name
+service, interceptor and dialog move to T12: only status changes need them.
+
+Tests:
+- `requests-store.spec.ts` (9): URL → calls; debounce (one call after the
+  pause); a newer search cancels the older call and a late answer is
+  ignored; 1–2 characters ignored, empty clears; error state, then the next
+  change still loads; retry; page 1 after filter, sort and search; summary
+  not reloaded on sort or paging; clear keeps sort and page size.
+- `request-table.spec.ts` (5): loading (progress bar, dimmed rows,
+  aria-busy), rows (Hebrew with `dir="auto"`, UTC dates, "Unassigned"),
+  empty with clear, error with retry, header click asks the server to sort.
+- `requests-api.service.spec.ts` (2): only non-default parameters, repeated
+  keys for lists; the unfiltered summary is sent without parameters (the
+  cached case).
+
+**Design review round (2026-12-02, during T11 review).** You saw the page
+and reported the missing filter labels (Material hides them at density -2;
+the filter bar now uses -1). Then, at your request, `PRODUCT.md` (product
+context for design work) and an Impeccable design critique of the page: 27/40,
+29 findings (saved in `.impeccable/critique/`). You chose to fix all 29, and
+approved the clickable summary, the compact summary strip and the quieter
+header. Changes:
+- Correctness: the Organization field says when typed text is not applied
+  and applies an exact name (any case) on Enter or leaving the field; "Clear
+  filters" also empties text that was never applied; a typed date that does
+  not parse keeps the filter and says so; the paginator never shows a range
+  past the total and uses thousands separators; a failed reload keeps the
+  last rows (dimmed) under the error; failed lookups are reported; 5xx
+  errors get a plain message; a URL with values the page cannot apply (e.g.
+  `search=ab`) is rewritten with `replaceUrl`; each new result is announced
+  to screen readers.
+- Layout: one compact summary strip (Total, Open, each status) that keeps its
+  size while loading; details (open by priority, top handlers) behind "Show
+  details", remembered per browser; every count filters the table when
+  selected. One date-range field ("Between (UTC)", both days included) kept
+  with its Created/Updated choice; the filters fit one row at 1440 px and wrap
+  as whole groups; on a phone they fold behind a "Filters (n)" button. The
+  page scrolls (no inner scroll box): the header row sticks to the top and the
+  paginator, with a "Page n of N" box, to the bottom. A result line above the
+  table ("6,961 requests, newest created first") leaves room for the T12
+  bulk bar. Quiet header (room for the T12 user name).
+- Detail: Hebrew keeps the column's left edge (`dir="auto"` on an inner span);
+  long organizations and handler names are cut with "…" and a tooltip;
+  status shown as name plus a coloured dot (four distinct colours); High
+  priority in bold; sortable headers show a faint arrow at rest; the empty
+  state names the search and can clear only the search; one error pattern
+  for the summary and the table.
+- Checked by screenshots of the Compose app (1440, 1280 and 390 px wide;
+  default, filtered, empty and past-the-end views). Tests now 31: store +4
+  (error keeps the last page; URL rewrite; clear and clear search; failed
+  lookup), table +4 (rows kept under an error; empty state with the search;
+  page jump; paginator label), `summary-panel.spec.ts` (3), `filter-bar.spec.ts`
+  (3). Build: initial 311 kB, the page chunk 556 kB.
+
 ### T12 · Angular status, conflict, history, bulk
 - Status dialog shows only allowed targets; row disabled while saving; on
   409 explain, reload the row, let the user decide; never auto-retry.
