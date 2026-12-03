@@ -4,9 +4,11 @@ using RequestsSystem.Api.Caching;
 using RequestsSystem.Api.Commands;
 using RequestsSystem.Api.Errors;
 using RequestsSystem.Api.Health;
+using RequestsSystem.Api.Json;
 using RequestsSystem.Api.Logging;
 using RequestsSystem.Api.OpenApi;
 using RequestsSystem.Api.Users;
+using RequestsSystem.Core.Domain;
 using RequestsSystem.Core.Requests;
 using RequestsSystem.Core.StatusChanges;
 using RequestsSystem.Infrastructure;
@@ -56,6 +58,7 @@ return 0;
 
 static void ConfigureJson(JsonSerializerOptions options)
 {
+    options.Converters.Add(new LenientNullableEnumConverterFactory(typeof(RequestStatus))); // before the standard one (Q33)
     options.Converters.Add(new JsonStringEnumConverter());
     options.DictionaryKeyPolicy = JsonNamingPolicy.CamelCase;
 }

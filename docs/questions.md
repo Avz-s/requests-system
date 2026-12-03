@@ -565,3 +565,28 @@ Status values: Open, Answered, Superseded.
 - **Blocking:** No (needed only at the end of T14)
 - **My answer:** Option B: I will make it public myself.
 - **Status:** Answered
+
+### Q33 · Clear 400 for an unknown status name in a JSON body (found in the final check against the brief)
+- **Section:** §2 ("a status that is not valid … clear Validation"), §10
+- **Question:** `PATCH …/status` with `"newStatus": "Foo"` (or the same in
+  bulk) returns 400. But its message is the framework's raw JSON error,
+  which names an internal C# type
+  (`RequestsSystem.Core.StatusChanges.ChangeStatusRequest`), plus a confusing
+  "The body field is required." A numeric value (99) already gets the clear
+  message "Required: New, InProgress, Waiting or Completed."
+- **Why it matters:** §2 asks for clear validation of an invalid status. The
+  raw message is unclear and exposes internal names.
+- **Options:**
+  A. A tolerant enum reader for request bodies: an unknown name becomes "no
+     value", so Core's own check answers it exactly like 99 ("Required: New,
+     InProgress, Waiting or Completed."). Small, one place, and single and
+     bulk share it.
+  B. Rewrite every JSON-conversion error in the automatic 400: drop the
+     internal type and the "body field is required" line, and say "Not a
+     valid value" for that field. More general, but it cannot list the
+     allowed statuses.
+  C. Leave it as it is.
+- **Recommendation:** A, with tests for single and bulk.
+- **Blocking:** Yes (for this fix)
+- **My answer:** Option A (after checking where the brief asks for it: §2, "a status that is not valid … clear Validation").
+- **Status:** Answered. Done: `LenientNullableEnumConverterFactory` (Api/Json), only for `RequestStatus`; the OpenAPI document is unchanged.

@@ -137,6 +137,57 @@ public sealed class StatusUpdateTests(TestAppFactory shared)
         await AssertUnchangedAsync(app, target);
     }
 
+    /// <summary>
+    /// Q33: a status the API does not know gets the same clear message as a missing one,
+    /// under the field name, with no framework JSON error or internal type names.
+    /// </summary>
+    [Theory]
+    [InlineData("\"Closed\"")]
+    [InlineData("\"1\"")]
+    [InlineData("\"New,Waiting\"")]
+    [InlineData("99")]
+    [InlineData("true")]
+    [InlineData("{}")]
+    [InlineData("""{"name":"New","nested":[1,{"a":2}]}""")]
+    [InlineData("[\"New\"]")]
+    public async Task Unknown_status_gets_the_clear_validation_message(string newStatus)
+    {
+        await using var app = await WritableApp.CreateAsync(shared);
+        using var client = app.CreateClient();
+        var target = app.Data.Requests.First(r => r.Status == RequestStatus.InProgress);
+
+        using var response = await client.PatchAsync(
+            new Uri($"/api/requests/{target.Id}/status", UriKind.Relative),
+            new StringContent($$"""{"newStatus":{{newStatus}},"expectedVersion":{{target.Version}}}""", Encoding.UTF8, "application/json"),
+            TestContext.Current.CancellationToken);
+
+        await AssertClearStatusErrorAsync(response);
+        await AssertUnchangedAsync(app, target);
+    }
+
+    [Fact]
+    public async Task Status_names_are_read_in_any_case()
+    {
+        await using var app = await WritableApp.CreateAsync(shared);
+        using var client = app.CreateClient();
+        var target = app.Data.Requests.First(r => r.Status == RequestStatus.InProgress);
+
+        using var response = await PatchAsync(client, target.Id, new { newStatus = "waiting", expectedVersion = target.Version });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    internal static async Task AssertClearStatusErrorAsync(HttpResponseMessage response)
+    {
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True(!body.Contains("RequestsSystem", StringComparison.Ordinal), body); // no internal type names
+        using var json = JsonDocument.Parse(body);
+        var error = Assert.Single(json.RootElement.GetProperty("errors").EnumerateObject());
+        Assert.Equal("newStatus", error.Name);
+        Assert.Equal("Required: New, InProgress, Waiting or Completed.", Assert.Single(error.Value.EnumerateArray()).GetString());
+    }
+
     [Fact]
     public async Task Logs_never_contain_the_user_name()
     {

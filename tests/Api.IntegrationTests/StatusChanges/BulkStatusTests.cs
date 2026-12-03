@@ -143,6 +143,20 @@ public sealed class BulkStatusTests(TestAppFactory shared)
     }
 
     [Fact]
+    public async Task Unknown_target_status_gets_the_clear_validation_message()
+    {
+        await using var app = await WritableApp.CreateAsync(shared);
+        using var client = app.CreateClient();
+
+        using var response = await client.PostAsync(
+            new Uri(Url, UriKind.Relative),
+            new StringContent("""{"newStatus":"Closed","items":[{"id":1,"expectedVersion":1}]}""", Encoding.UTF8, "application/json"),
+            TestContext.Current.CancellationToken);
+
+        await StatusUpdateTests.AssertClearStatusErrorAsync(response); // Q33: same answer as a single change
+    }
+
+    [Fact]
     public async Task Bulk_and_single_update_racing_for_one_request_give_exactly_one_success()
     {
         await using var app = await WritableApp.CreateAsync(shared);

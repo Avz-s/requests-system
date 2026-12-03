@@ -1024,6 +1024,16 @@ approval, no code changed by hand) and Q32 (you make the repo public).
     equals origin/main; the commits since then change docs only.
 - **Hours (Q30):** filled in for all tasks in the table above and on the board
   (48 in total).
+- **Final check against the brief (2026-12-03):** every section, §1–§11
+  and the submission notes, was checked against the code, the tests and
+  the docs. Invalid inputs were also sent to the running API and its logs
+  read. One gap was found, an unclear 400 for an unknown status name
+  (§2), and fixed by Q33.
+  - Tests added: single change (8 invalid values, and names in any case)
+    and bulk.
+  - With the fix removed, all 8 new failure cases failed.
+  - Backend tests: 222/222. Build and format pass, and the OpenAPI
+    document is unchanged.
 - **Open:** making the repo public (Q32,
   yours). After that, CI on the public repo.
 
