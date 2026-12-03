@@ -531,7 +531,7 @@ Status values: Open, Answered, Superseded.
 - **Recommendation:** A if you tracked them, otherwise B.
 - **Blocking:** Yes (T14)
 - **My answer:** Option A: I will give the hours per task.
-- **Status:** Answered. Hours given on 2026-12-03 for T1–T13 (45 in total): T1 4, T2 5, T3 2, T4 2, T5 3, T6 4, T7 3, T8 4, T9 2, T10 3, T11 8, T12 3, T13 2. T14 to follow.
+- **Status:** Answered. Hours given on 2026-12-03 for all tasks: T1 4, T2 5, T3 2, T4 2, T5 3, T6 4, T7 3, T8 4, T9 2, T10 3, T11 8, T12 3, T13 2; T14 3 (48 in total).
 
 ### Q31 · What the author checked or changed by hand (AI section)
 - **Section:** §11 ("which parts used AI, and what was checked or changed

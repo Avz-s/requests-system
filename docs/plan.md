@@ -265,8 +265,8 @@ finish. "Proof" lists the tests or checks that close the task.
 | T11 | Angular list, filters, search, sort, paging, summary | §5 | T7 | 10 | 8 |
 | T12 | Angular status change, 409, history, bulk | §5 | T9, T11 | 7 | 3 |
 | T13 | Measure and tune → docs/performance.md | §6 | T5, T7, T8 | 4 | 2 |
-| T14 | Docs, clean-clone check, submission | §11, submission | all | 4 | |
-| | **Total** | | | **65** | **45** (T1–T13; T14 not yet given) |
+| T14 | Docs, clean-clone check, submission | §11, submission | all | 4 | 3 |
+| | **Total** | | | **65** | **48** |
 
 **On GitHub:** [Project board](https://github.com/users/Avz-s/projects/1)
 (status, estimate and actual hours per task). Each task is an Issue with
@@ -1022,8 +1022,8 @@ approval, no code changed by hand) and Q32 (you make the repo public).
   - The clone came from the local repo, not GitHub, because the repo is
     private and WSL has no GitHub login. The code is identical, since HEAD
     equals origin/main; the commits since then change docs only.
-- **Hours (Q30):** filled in for T1–T13 in the table above and on the board;
-  T14 to follow.
+- **Hours (Q30):** filled in for all tasks in the table above and on the board
+  (48 in total).
 - **Open:** making the repo public (Q32,
   yours). After that, CI on the public repo.
 
