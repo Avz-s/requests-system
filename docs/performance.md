@@ -188,8 +188,8 @@ rows come from a second run after the lookups were cached
    50.2 ms). **Fixed by improvement 3 (Q29):** the lists are now cached, and a
    call takes 4.2 ms (organizations) and 3.3 ms (assignees) over HTTP.
 5. **Sort by status** has no matching index: 24.9 ms instead of under 1 ms.
-   The planner uses status_created_at_id and sorts the 20,088 rows of the first
-   status by id to find the first 25.
+   The planner uses status_created_at_id and reads 20,088 rows (the 20,087 New
+   requests and one more) to sort them by id and find the first 25.
 
 ## Improvements
 

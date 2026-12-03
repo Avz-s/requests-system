@@ -1,10 +1,11 @@
 # Work plan
 
-Status: **Draft, awaiting approval.** No application code or project files
-exist yet.
+Status: **Approved on 2026-12-01 and carried out.** Each task below has its
+own status line; questions found during the work are Q25–Q32.
 
 Inputs: docs/assignment.pdf (brief, § = its numbered sections),
-docs/questions.md (decisions Q01–Q24, all answered), CLAUDE.md (rules).
+docs/questions.md (decisions Q01–Q24 at planning time; Q25–Q32 added
+during the work), CLAUDE.md (rules).
 Where this plan and the proposal differ, questions.md wins (Q24).
 
 ## 1. Summary
@@ -251,21 +252,21 @@ finish. "Proof" lists the tests or checks that close the task.
 
 | ID | Task → deliverable | Brief | Depends on | Est. h | Actual |
 |---|---|---|---|---|---|
-| T1 | Analyse brief, decisions, plan → questions.md, plan.md, ai-usage.md, GitHub Issues | §9 | — | 3 | |
-| T2 | Skeleton, Compose, CI, checks → empty system builds, runs and passes checks | §10, §11, submission | T1 | 6 | |
-| T3 | Errors, validation, logging baseline → ProblemDetails everywhere | §2, §10 | T2 | 2 | |
-| T4 | Data model, migrations, indexes → schema applied by `setup` | §1, §3, §6 | T2 | 3 | |
-| T5 | Seeder → 100,000 reproducible requests with history | Data, §6 | T4 | 4 | |
-| T6 | List + details + history read API → tested contract | §1, §3 | T3, T4 | 6 | |
-| T7 | Aggregations + lookups → tested endpoints | §1 | T6 | 3 | |
-| T8 | Single status update + concurrency + audit | §2, §3 | T3, T4 | 6 | |
-| T9 | Bulk status update | §4 | T8 | 3 | |
-| T10 | Summary cache with Redis + invalidation | §7 | T7, T8 | 4 | |
-| T11 | Angular list, filters, search, sort, paging, summary | §5 | T7 | 10 | |
-| T12 | Angular status change, 409, history, bulk | §5 | T9, T11 | 7 | |
-| T13 | Measure and tune → docs/performance.md | §6 | T5, T7, T8 | 4 | |
+| T1 | Analyse brief, decisions, plan → questions.md, plan.md, ai-usage.md, GitHub Issues | §9 | — | 3 | 4 |
+| T2 | Skeleton, Compose, CI, checks → empty system builds, runs and passes checks | §10, §11, submission | T1 | 6 | 5 |
+| T3 | Errors, validation, logging baseline → ProblemDetails everywhere | §2, §10 | T2 | 2 | 2 |
+| T4 | Data model, migrations, indexes → schema applied by `setup` | §1, §3, §6 | T2 | 3 | 2 |
+| T5 | Seeder → 100,000 reproducible requests with history | Data, §6 | T4 | 4 | 3 |
+| T6 | List + details + history read API → tested contract | §1, §3 | T3, T4 | 6 | 4 |
+| T7 | Aggregations + lookups → tested endpoints | §1 | T6 | 3 | 3 |
+| T8 | Single status update + concurrency + audit | §2, §3 | T3, T4 | 6 | 4 |
+| T9 | Bulk status update | §4 | T8 | 3 | 2 |
+| T10 | Summary cache with Redis + invalidation | §7 | T7, T8 | 4 | 3 |
+| T11 | Angular list, filters, search, sort, paging, summary | §5 | T7 | 10 | 8 |
+| T12 | Angular status change, 409, history, bulk | §5 | T9, T11 | 7 | 3 |
+| T13 | Measure and tune → docs/performance.md | §6 | T5, T7, T8 | 4 | 2 |
 | T14 | Docs, clean-clone check, submission | §11, submission | all | 4 | |
-| | **Total** | | | **65** | |
+| | **Total** | | | **65** | **45** (T1–T13; T14 not yet given) |
 
 **On GitHub:** [Project board](https://github.com/users/Avz-s/projects/1)
 (status, estimate and actual hours per task). Each task is an Issue with
@@ -993,6 +994,38 @@ measurements: Q29 (cache the lookups).
   smoke check of each endpoint and the UI.
 - Proof: clean-clone log; CI green on the public repo. Push only with your
   approval.
+
+**Status: done (2026-12-03), awaiting review.** Decisions before writing:
+Q30 (you give the actual hours), Q31 (what you checked: every task before
+approval, no code changed by hand) and Q32 (you make the repo public).
+
+- **README:** rewritten to cover each item of §11: running, using the app
+  and the API, technologies and versions, structure, the database and its
+  indexes, concurrency and bulk update, the cache and its invalidation, two
+  decisions with their alternatives, one limitation and one improvement, the
+  work plan, the tests and AI usage. Each figure in it comes from
+  docs/performance.md.
+- **docs/ai-usage.md:** the "Manually checked" column is filled as you
+  confirmed (Q31).
+- **Clean-clone check** (docs/clean-clone.log): a fresh clone of commit
+  c0a939f (the same as origin/main), with a new Compose project and fresh
+  volumes.
+  - `docker compose build --no-cache` took 169 s.
+  - `up --wait` took 42 s, including the migration, the seed (100,000
+    requests in 17.5 s) and the health checks.
+  - 27 endpoint checks passed: health, Swagger and OpenAPI, the list,
+    details, history, aggregations and lookups; PATCH 200, 400, 404, 409 and
+    422; bulk partial success and 400 for 101 items; the nginx fallback.
+  - `seed --reset` gave the same counts again.
+  - In a browser (Playwright): the filtered list and summary, and a status
+    change through the name prompt and the dialog.
+  - The clone came from the local repo, not GitHub, because the repo is
+    private and WSL has no GitHub login. The code is identical, since HEAD
+    equals origin/main; the commits since then change docs only.
+- **Hours (Q30):** filled in for T1–T13 in the table above and on the board;
+  T14 to follow.
+- **Open:** making the repo public (Q32,
+  yours). After that, CI on the public repo.
 
 ## 7. Requirement → task → proof
 

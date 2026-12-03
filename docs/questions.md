@@ -519,3 +519,49 @@ Status values: Open, Answered, Superseded.
 - **My answer:** As recommended: keep offset paging and only document keyset
   paging and capped counts; cache the lookups (option A).
 - **Status:** Answered
+
+### Q30 · Actual hours per task
+- **Section:** §9 (estimates are required; actual hours are not)
+- **Question:** The plan's task table has an empty "Actual" column. Will you
+  give the actual hours, or should the column go?
+- **Why it matters:** I cannot know your hours, and I must not invent
+  numbers. An empty column looks unfinished.
+- **Options:** A. You give hours per task and I fill them in. B. Remove the
+  column and keep the estimates only. C. One total only.
+- **Recommendation:** A if you tracked them, otherwise B.
+- **Blocking:** Yes (T14)
+- **My answer:** Option A: I will give the hours per task.
+- **Status:** Answered. Hours given on 2026-12-03 for T1–T13 (45 in total): T1 4, T2 5, T3 2, T4 2, T5 3, T6 4, T7 3, T8 4, T9 2, T10 3, T11 8, T12 3, T13 2. T14 to follow.
+
+### Q31 · What the author checked or changed by hand (AI section)
+- **Section:** §11 ("which parts used AI, and what was checked or changed
+  manually")
+- **Question:** docs/ai-usage.md records what the AI did and what you
+  decided, but the "Manually checked" column is filled only for T12. What did
+  you review, test or change yourself?
+- **Why it matters:** §11 requires it, and CLAUDE.md lets me mark something
+  as manually checked only when you confirm it.
+- **Options:** A. You write a few lines (overall or per task) and I put them
+  in the README and the table, word for word or lightly edited. B. I ask you
+  task by task. C. Leave the column empty, and the README says only what the
+  table shows.
+- **Recommendation:** A.
+- **Blocking:** Yes (T14)
+- **My answer:** I checked all the tasks before approving them. I have not changed anything manually. The only change I was responsible for was in T11, where I used Impeccable and asked you to make changes accordingly.
+- **Status:** Answered
+
+### Q32 · Making the repository public
+- **Section:** Submission; Q09 (public GitHub repo)
+- **Question:** The repository is private today. When and by whom should it
+  become public?
+- **Why it matters:** Reviewers need access, and going public cannot really
+  be undone (clones, caches). I checked the history: docs/assignment.pdf was
+  never committed and no secrets are in it. CLAUDE.md, PRODUCT.md,
+  docs/proposal.md and docs/questions.md are committed and would be visible.
+- **Options:** A. I make it public at the end of T14, after the clean-clone
+  check and your review. B. You do it yourself. C. Keep it private and add
+  the reviewers as collaborators.
+- **Recommendation:** A, after your final review.
+- **Blocking:** No (needed only at the end of T14)
+- **My answer:** Option B: I will make it public myself.
+- **Status:** Answered

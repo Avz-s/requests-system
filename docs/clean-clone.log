@@ -1,0 +1,124 @@
+== 2026-12-03T13:58:35Z stop the working stack (volumes kept)
+ Container requests-system-web-1 Stopping 
+ Container requests-system-web-1 Stopped 
+ Container requests-system-web-1 Removing 
+ Container requests-system-web-1 Removed 
+ Container requests-system-api-1 Stopping 
+ Container requests-system-api-1 Stopped 
+ Container requests-system-api-1 Removing 
+ Container requests-system-api-1 Removed 
+ Container requests-system-redis-1 Stopping 
+ Container requests-system-setup-1 Stopping 
+ Container requests-system-setup-1 Stopped 
+ Container requests-system-setup-1 Removing 
+ Container requests-system-setup-1 Removed 
+ Container requests-system-db-1 Stopping 
+ Container requests-system-redis-1 Stopped 
+ Container requests-system-redis-1 Removing 
+ Container requests-system-redis-1 Removed 
+ Container requests-system-db-1 Stopped 
+ Container requests-system-db-1 Removing 
+ Container requests-system-db-1 Removed 
+ Network requests-system_default Removing 
+ Network requests-system_default Removed 
+== clone (committed HEAD of the local repo: c0a939f)
+. .. .dockerignore .editorconfig .env.example .git .gitattributes .github .gitignore CLAUDE.md Directory.Build.props Directory.Packages.props PRODUCT.md README.md RequestsSystem.slnx docker-compose.yml docs dotnet-tools.json global.json src tests 
+no assignment.pdf in the clone
+== build without cache
+#40 [web] resolving provenance for metadata file
+#40 DONE 0.0s
+ Image rs-clean-setup Built 
+ Image rs-clean-web Built 
+ Image rs-clean-api Built 
+build took 169 s
+== up --wait
+ Volume rs-clean_db-data Creating 
+ Network rs-clean_default Creating 
+ Volume rs-clean_db-data Created 
+ Network rs-clean_default Created 
+ Container rs-clean-db-1 Creating 
+ Container rs-clean-redis-1 Creating 
+ Container rs-clean-redis-1 Created 
+ Container rs-clean-db-1 Created 
+ Container rs-clean-setup-1 Creating 
+ Container rs-clean-setup-1 Created 
+ Container rs-clean-api-1 Creating 
+ Container rs-clean-api-1 Created 
+ Container rs-clean-web-1 Creating 
+ Container rs-clean-web-1 Created 
+ Container rs-clean-db-1 Starting 
+ Container rs-clean-redis-1 Starting 
+ Container rs-clean-db-1 Started 
+ Container rs-clean-db-1 Waiting 
+ Container rs-clean-redis-1 Started 
+ Container rs-clean-redis-1 Waiting 
+ Container rs-clean-db-1 Healthy 
+ Container rs-clean-setup-1 Starting 
+ Container rs-clean-setup-1 Started 
+ Container rs-clean-setup-1 Waiting 
+ Container rs-clean-redis-1 Healthy 
+ Container rs-clean-setup-1 Exited 
+ Container rs-clean-api-1 Starting 
+ Container rs-clean-api-1 Started 
+ Container rs-clean-api-1 Waiting 
+ Container rs-clean-api-1 Healthy 
+ Container rs-clean-web-1 Starting 
+ Container rs-clean-web-1 Started 
+ Container rs-clean-db-1 Waiting 
+ Container rs-clean-redis-1 Waiting 
+ Container rs-clean-setup-1 Waiting 
+ Container rs-clean-api-1 Waiting 
+ Container rs-clean-web-1 Waiting 
+ Container rs-clean-setup-1 Exited 
+ Container rs-clean-redis-1 Healthy 
+ Container rs-clean-db-1 Healthy 
+ Container rs-clean-api-1 Healthy 
+ Container rs-clean-web-1 Healthy 
+up (migrate + seed + health) took 42 s; exit 0
+api: Up 13 seconds (healthy)
+db: Up 40 seconds (healthy)
+redis: Up 40 seconds (healthy)
+setup: Exited (0) 13 seconds ago
+web: Up 6 seconds (healthy)
+setup-1  | info: RequestsSystem.Api.Commands.MigrateCommand[1212930013]
+setup-1  |       Database schema is up to date (1 migration(s) applied in total)
+setup-1  | info: RequestsSystem.Api.Commands.SeedCommand[92269233]
+setup-1  |       Seeded 100000 requests and 289234 history rows in 17.5 s
+== smoke 2026-12-03T14:02:48Z
+ok   200 web /healthz                                            ok
+ok   200 web / (index.html)                                      <!doctype html> <html lang="en" data-beasties-container> <head>   <meta charset="utf-8">   <title>Requests</ti
+ok   200 web deep link fallback /anything                        <!doctype html> <html lang="en" data-beasties-container> <head>   <meta charset="utf-8">   <title>Requests</ti
+ok   200 api /health/live                                        Healthy
+ok   200 api /health/ready                                       Healthy
+ok   200 swagger UI                                              <!-- HTML for static distribution bundle build --> <!DOCTYPE html> <html lang="en"> <head>     <meta chars
+ok   200 openapi document                                        {   "openapi": "3.1.1",   "info": {     "title": "Requests API",     "description": "Requests from organizatio
+ok   200 list via nginx                                          {"items":[{"id":16729,"title":"Change details of work permit","organizationName":"Negev Media & Co","status":"
+ok   200 list search+filters+sort                                {"items":[{"id":2485,"title":"Access request: payroll report","organizationName":"Orion Foods & Co","status":"
+ok   400 list invalid pageSize                                   {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred."
+ok   200 details                                                 {"id":1,"title":"Request to update salary slip","organizationName":"Northwind Consulting Ltd","status":"InProg
+ok   404 details missing                                         {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404,"traceId":"00-a0
+ok   200 history                                                 [{"id":1,"previousStatus":"New","newStatus":"InProgress","changedAt":"2026-02-21T15:04:54+00:00","changedBy":"
+ok   200 aggregations                                            {"total":100000,"byStatus":[{"status":"New","count":20087},{"status":"InProgress","count":30076},{"status":"Wa
+ok   200 aggregations filtered                                   {"total":20087,"byStatus":[{"status":"New","count":20087},{"status":"InProgress","count":0},{"status":"Waiting
+ok   200 lookups assignees                                       ["Adi Weiss","Amit Sasson","Ava Martin","Avi Peretz","Dana Cohen","Daniel Moore","David Brown","Eitan Friedman
+ok   200 lookups organizations                                   ["Atlas Construction Group","Atlas Consulting & Co","Atlas Consulting Inc","Atlas Consulting Ltd","Atlas Energ
+ok   400 PATCH without X-User-Name                               {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred."
+ok   422 PATCH New->Completed (not allowed)                      {"type":"https://tools.ietf.org/html/rfc4918#section-11.2","title":"This status change is not allowed.","statu
+ok   200 PATCH New->InProgress (id 89058)                        {"id":89058,"title":"Access request: parking permit for July","organizationName":"Silverline Textiles Inc","st
+ok   409 PATCH same old version again                            {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.10","title":"The request was changed by someone else
+ok   404 PATCH missing request                                   {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404,"traceId":"00-e8
+ok   200 history shows the change                                [{"id":289235,"previousStatus":"New","newStatus":"InProgress","changedAt":"2026-12-03T14:02:53.985414+00:00","
+ok   history row has ChangedBy 'smoke check'
+ok   200 bulk: 2 updated + 1 missing + 1 stale                   {"total":4,"updated":2,"notFound":1,"conflicts":1,"invalidTransitions":0,"items":[{"requestId":91540,"kind":"U
+"total":4,"updated":2,"notFound":1,"conflicts":1,"invalidTransitions":0
+ok   400 bulk with 101 items                                     {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred."
+ok   404 unknown API route via nginx                             {"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not Found","status":404,"traceId":"00-7e
+== seed reset (repeatable)
+      Seeded 100000 requests and 289234 history rows in 17.5 s
+100000|389234|2026-11-30 23:58:31+00
+289234
+== smoke result: ALL OK
+== UI (Playwright) on the clean stack: list with ?search=payroll&status=New showed 805 rows and matching summary; status change of #91540 New -> In progress through the dialog, name prompt, snackbar; summary went to 804
+ Image rs-clean-web:latest Removed 
+ Image rs-clean-api:latest Removed 
+== 2026-12-03T14:04:24Z clean stack removed; working stack restarted
