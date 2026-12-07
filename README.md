@@ -156,15 +156,120 @@ tests/
 docs/                     plan, questions and decisions, performance, AI usage
 ```
 
-**Dependencies:** Api → Core and Infrastructure; Infrastructure → Core;
-Core references neither. Tests enforce this.
+### How the server divides the work
 
-**Request flow:** a controller handles only HTTP and calls a Core service.
-The service validates the input and applies the rules, then calls one of two
-narrow interfaces, `IRequestReader` and `IRequestStatusStore`. Infrastructure
-implements them with EF Core.
+Each project has one job. An arrow means "depends on" (references):
 
-There is no MediatR, generic repository, AutoMapper or CQRS framework.
+- **Api → Core and Infrastructure.** Api calls Core's services, and only
+  wires up Infrastructure at startup.
+- **Infrastructure → Core.** It implements the two interfaces that Core
+  declares.
+- **Core depends on neither.** The architecture tests fail the build if
+  that changes.
+
+```mermaid
+flowchart TB
+    client(["Angular app or any HTTP client"])
+
+    subgraph Api["Api: HTTP only"]
+        a1["Controllers<br/>requests, aggregations, lookups<br/>no rules, no database access"]
+        a2["Global error handler<br/>every error becomes ProblemDetails"]
+        a3["Request logging<br/>route template only, never the URL"]
+        a4["X-User-Name header → ICurrentUser"]
+        a5["Startup: DI, HybridCache with Redis,<br/>health checks, OpenAPI<br/>migrate and seed commands"]
+    end
+
+    subgraph Core["Core: rules and use cases (no EF Core, no ASP.NET)"]
+        c1["RequestQueryService<br/>validates queries; list, details,<br/>history, summary, lookups"]
+        c2["StatusChangeService<br/>single and bulk share one path:<br/>version check, allowed transitions, outcomes"]
+        c3["Domain<br/>RequestStatus, RequestPriority, StatusTransitions"]
+        c4["SummaryCache, LookupCache<br/>over HybridCache"]
+        c5["DTOs and two narrow interfaces<br/>IRequestReader, IRequestStatusStore"]
+    end
+
+    subgraph Infrastructure["Infrastructure: EF Core and PostgreSQL"]
+        i1["RequestReader, RequestQueryBuilder<br/>filters, search, sort, paging and GROUP BY<br/>all translated to SQL"]
+        i2["RequestStatusStore<br/>conditional UPDATE + history row<br/>in one transaction"]
+        i3["DbContext, entity configurations,<br/>indexes, migrations"]
+        i4["Seeder<br/>fixed seed, binary COPY"]
+    end
+
+    pg[("PostgreSQL")]
+    redis[("Redis")]
+
+    client -- "HTTP / JSON" --> Api
+    Api -- "calls the services" --> Core
+    Api -- "registers it at startup,<br/>runs migrate and seed" --> Infrastructure
+    Infrastructure -- "implements IRequestReader<br/>and IRequestStatusStore" --> Core
+    Infrastructure --> pg
+    c4 -. "through HybridCache,<br/>configured in Api" .-> redis
+```
+
+There is no MediatR, generic repository, AutoMapper or CQRS framework. A
+controller calls a Core service directly, and Core reaches the database only
+through its two interfaces.
+
+### One status change through the layers
+
+`PATCH /api/requests/{id}/status` shows the split at work. Api turns HTTP into
+a command and the outcome back into a status code. Core decides. The
+Infrastructure store makes the database enforce the version.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant UI as Angular app
+    participant C as Api · RequestsController
+    participant S as Core · StatusChangeService
+    participant R as Infrastructure · RequestReader
+    participant St as Infrastructure · RequestStatusStore
+    participant DB as PostgreSQL
+    participant SC as Core · SummaryCache (Redis)
+
+    UI->>C: PATCH /api/requests/42/status<br/>newStatus Waiting, expectedVersion 3, X-User-Name
+    C->>S: ChangeStatusAsync(command)
+    Note over S: Invalid input: ValidationException,<br/>turned into 400 by the global handler
+    S->>R: GetAsync(42)
+    R->>DB: SELECT the request
+    DB-->>R: status InProgress, version 3
+    R-->>S: current request
+    Note over S: Missing: NotFound (404)<br/>Version is not 3: Conflict (409)<br/>Move not allowed: InvalidTransition (422)
+    S->>St: TryApplyAsync(42, expected version 3, ...)
+    St->>DB: BEGIN, then UPDATE ... WHERE id = 42 AND version = 3
+    alt 1 row updated
+        St->>DB: INSERT the history row, then COMMIT
+        St-->>S: new version 4
+        S->>SC: RemoveAsync(), only after the commit
+        S-->>C: Updated
+        C-->>UI: 200 with the updated request
+    else 0 rows: another change committed first
+        St->>DB: ROLLBACK (nothing written)
+        St-->>S: no version
+        S->>R: GetAsync(42) again, for the current state
+        S-->>C: Conflict
+        C-->>UI: 409 with currentStatus, currentVersion, allowedTargets
+    end
+```
+
+A bulk change runs the same steps from step 3 onwards for each item, each in
+its own transaction, and clears the cache once at the end.
+
+### What runs in Docker Compose
+
+```mermaid
+flowchart LR
+    browser(["Browser"]) -- "localhost:8080" --> web
+    web["web<br/>nginx: serves the Angular build,<br/>proxies /api to api"] -- "/api/..." --> api
+    api["api<br/>ASP.NET Core<br/>also on localhost:5080<br/>(Swagger, health)"]
+    api --> db[("db<br/>PostgreSQL 18<br/>data in a volume")]
+    api --> redis[("redis<br/>Redis 8<br/>cache only, nothing on disk")]
+    setup["setup: runs once<br/>same image as api<br/>migrate, then seed if empty"] --> db
+```
+
+**Start order**, enforced with health checks: `db` is healthy, then `setup`
+finishes successfully, then `api` starts and becomes healthy (it also waits
+for `redis`), then `web` starts. A broken database or failed migration stops
+the start instead of serving errors.
 
 ## Database and indexes
 
@@ -449,6 +554,7 @@ The `setup` container applies migrations automatically.
 
 ## Project documents
 
+- [docs/solution-overview.md](docs/solution-overview.md): a guided tour: how each part of the brief and each user flow is covered, and by which tasks
 - [docs/plan.md](docs/plan.md): work plan, tasks, estimates, requirement mapping
 - [docs/questions.md](docs/questions.md): questions, options and decisions (Q01–Q32)
 - [docs/performance.md](docs/performance.md): measurements on 100,000 rows, indexes, bottlenecks
